@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Z-Link · Service Request API (local)",
-    "description": "Collection alignée sur specs/openapi/inbound/main.yml et la sécurité du service. Base locale : http://localhost:8086. Renseignez les tokens et remplacez les UUID d'exemple par des identifiants existants. Les routes publiques d'avis n'exigent pas de token.",
+    "description": "Collection alignée sur specs/openapi/inbound/main.yml et la sécurité du service. Base locale : http://localhost:8086. PostgreSQL, Kafka et Keycloak doivent être configurés. Renseignez les tokens et remplacez les UUID d'exemple par des identifiants existants. Les actions du prestataire et les avis publics exigent un prestataire au statut APPROVED; le JWT d'administration pour masquer un avis doit contenir le scope review:hide.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -84,7 +84,7 @@
               }
             ],
             "url": "{{baseUrl}}/service-request",
-            "description": "Crée une demande. Le client doit être connecté; le prestataire ciblé doit être approuvé.",
+            "description": "Crée une demande. phoneNumber est requis au format objet avec un champ phoneNumber. Le prestataire ciblé doit être approuvé; une demande active existe au plus par client et type de service.",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -97,7 +97,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"providerId\": \"{{providerId}}\",\n  \"serviceTypeId\": \"{{serviceTypeId}}\",\n  \"title\": \"Réparation de plomberie\",\n  \"description\": \"Réparer une fuite sous l'évier.\",\n  \"location\": \"Douala\"\n}",
+              "raw": "{\n  \"providerId\": \"{{providerId}}\",\n  \"serviceTypeId\": \"{{serviceTypeId}}\",\n  \"phoneNumber\": {\n    \"phoneNumber\": \"+237699000000\"\n  },\n  \"title\": \"Réparation de plomberie\",\n  \"description\": \"Réparer une fuite sous l'évier.\",\n  \"location\": \"Douala\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -126,6 +126,55 @@
             "header": [],
             "url": "{{baseUrl}}/my/service-request?status={{status}}&page={{page}}&limit={{limit}}",
             "description": "Liste paginée des demandes du client connecté. limit : 10 à 100; page : zéro ou plus.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Réponse HTTP 200 attendue\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Compter mes demandes [GET /my/service-request/count]",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/my/service-request/count",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "my",
+                "service-request",
+                "count"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "{{status}}",
+                  "description": "Optionnel. Activez ce paramètre pour compter un statut précis; désactivé, tous les statuts sont comptés.",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Compte les demandes du client connecté. Le filtre status est optionnel; sans lui, tous les statuts sont comptés.",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -263,12 +312,62 @@
           ]
         },
         {
+          "name": "Compter les demandes reçues [GET /my/provider/service-requests/count]",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/my/provider/service-requests/count",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "my",
+                "provider",
+                "service-requests",
+                "count"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "{{status}}",
+                  "description": "Optionnel. Activez ce paramètre pour compter un statut précis; désactivé, tous les statuts sont comptés.",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Compte les demandes reçues par le prestataire APPROVED connecté. Le filtre status est optionnel; sans lui, tous les statuts sont comptés.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{providerToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Réponse HTTP 200 attendue\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Accepter une demande [PUT /service-request/{serviceRequestId}/accept]",
           "request": {
             "method": "PUT",
             "header": [],
             "url": "{{baseUrl}}/service-request/{{serviceRequestId}}/accept",
-            "description": "Accepte une demande adressée au prestataire connecté. Aucun corps.",
+            "description": "Accepte une demande adressée au prestataire connecté, uniquement si son statut est APPROVED. Aucun corps.",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -304,7 +403,7 @@
               }
             ],
             "url": "{{baseUrl}}/service-request/{{serviceRequestId}}/reject",
-            "description": "Rejette une demande adressée au prestataire connecté.",
+            "description": "Rejette une demande adressée au prestataire connecté, uniquement si son statut est APPROVED.",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -344,7 +443,7 @@
             "method": "GET",
             "header": [],
             "url": "{{baseUrl}}/me/reviews/summary",
-            "description": "Statistiques publiques des avis du prestataire connecté.",
+            "description": "Statistiques des avis du prestataire connecté si son statut est APPROVED.",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -380,7 +479,7 @@
             "method": "GET",
             "header": [],
             "url": "{{baseUrl}}/service-request/{{serviceRequestId}}/follow-up",
-            "description": "Retourne l'état bilatéral et les actions disponibles pour l'appelant.",
+            "description": "Retourne l'état bilatéral et les actions disponibles. Le prestataire assigné doit être APPROVED; son client peut toujours consulter le suivi.",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -416,7 +515,7 @@
               }
             ],
             "url": "{{baseUrl}}/service-request/{{serviceRequestId}}/follow-up/agreement",
-            "description": "Enregistre YES ou NO pour la partie correspondant au token. Changez le token pour répondre comme prestataire.",
+            "description": "Enregistre YES ou NO pour la partie correspondant au token. Le prestataire doit être APPROVED; utilisez userToken pour le client et providerToken pour le prestataire.",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -461,7 +560,7 @@
               }
             ],
             "url": "{{baseUrl}}/service-request/{{serviceRequestId}}/follow-up/service-completion",
-            "description": "Déclare YES ou NO pour la fin du service, lorsque l'action est disponible. Changez le token pour répondre comme prestataire.",
+            "description": "Déclare YES ou NO pour la fin du service, lorsque l'action est disponible. Le prestataire doit être APPROVED; utilisez userToken pour le client et providerToken pour le prestataire.",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -506,7 +605,7 @@
             "method": "GET",
             "header": [],
             "url": "{{baseUrl}}/service-request/{{serviceRequestId}}",
-            "description": "Retourne le détail si le JWT appartient au client ou au prestataire approuvé assigné.",
+            "description": "Retourne le détail si le JWT appartient au client ou au prestataire APPROVED assigné.",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -566,7 +665,7 @@
             "method": "GET",
             "header": [],
             "url": "{{baseUrl}}/service-provider/{{providerId}}/reviews/summary",
-            "description": "Retourne la note moyenne et la distribution des notes. Appel public.",
+            "description": "Retourne la note moyenne et la distribution des notes si le prestataire est APPROVED. Appel public sans token.",
             "auth": {
               "type": "noauth"
             }

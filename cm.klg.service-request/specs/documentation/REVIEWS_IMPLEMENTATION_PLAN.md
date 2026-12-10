@@ -1,5 +1,22 @@
 # Plan d’implémentation du suivi et des Reviews
 
+> État au 19 décembre 2026 : le suivi bilatéral, la publication et la modération des avis, ainsi que les lectures
+> publiques décrites dans ce document sont présents dans l’API et le domaine. Ce document conserve les choix de
+> conception initiaux; les contrats exécutables restent ceux de `../openapi/inbound/main.yml` et de la documentation
+> REST.
+
+## Comportement actuellement implémenté
+
+- La demande acceptée porte le suivi comme partie de son agrégat; les deux parties répondent à l'accord et à la
+  réalisation. Chaque étape se clôt une fois les deux réponses reçues.
+- La fin de réalisation devient disponible à `scheduledAt`, ou après le délai configuré depuis l'accord mutuel si
+  aucune date n'est définie. Le client peut publier un avis dès qu'il répond Oui à la réalisation, même si le
+  prestataire n'a pas répondu ou a répondu Non.
+- Lorsque les deux parties répondent Oui à la réalisation, la demande prend le statut `COMPLETED`.
+- L'API propose les listes et résumés publics des avis, le résumé du prestataire connecté, et le masquage modérateur
+  protégé par le scope `review:hide`.
+- Les comptages de demandes client et prestataire ont chacun leur route et acceptent un filtre `status` facultatif.
+
 ## Résumé
 
 Implémenter dans `service-request` le suivi bilatéral de l’accord et de la réalisation, le dépôt d’avis dès que le client confirme la réalisation, puis l’affichage public des avis et des statistiques du prestataire. Le niveau de confirmation dépend des réponses reçues ; une contestation seule ne masque pas l’avis.
@@ -73,7 +90,10 @@ Le dépôt contient déjà une ébauche non persistée des objets métier `Servi
 - La modification d’un avis publié et les rappels répétés ne font pas partie de ce MVP.
 - Les propriétés du domaine ne contiennent pas de référence Java `null` pour les champs optionnels ; seuls les adaptateurs REST/JPA traduisent entre les valeurs externes nulles et les sentinelles.
 
-## Découpage de l’implémentation
+## Découpage historique de l’implémentation
+
+La liste suivante retrace les branches utilisées pendant le développement; elle ne représente pas une liste de tâches
+encore à faire.
 
 Chaque tâche est développée sur une branche dédiée, commitée avant le début de la suivante. Les branches de code sont empilées sur la branche de la tâche précédente pour permettre une revue séparée.
 

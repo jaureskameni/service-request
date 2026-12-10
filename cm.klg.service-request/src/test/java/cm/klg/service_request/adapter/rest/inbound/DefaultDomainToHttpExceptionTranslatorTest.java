@@ -7,6 +7,7 @@ import cm.klg.common.base.exception.InternalException;
 import cm.klg.common.base.exception.ResourceNotFoundException;
 import cm.klg.service_request.domain.common.InvalidPaginationDataException;
 import cm.klg.service_request.domain.service_provider.ServiceProviderNotFoundException;
+import cm.klg.service_request.domain.service_request.ServiceRequestPhoneNumberRequiredException;
 import cm.klg.service_request.domain.user.UserNotFoundException;
 import org.junit.jupiter.api.Test;
 
@@ -20,6 +21,13 @@ class DefaultDomainToHttpExceptionTranslatorTest {
     assertThat(translator.translate(new InvalidPaginationDataException()))
         .isInstanceOf(BadRequestException.class)
         .hasMessage("SERVICE_REQUEST_400_001");
+  }
+
+  @Test
+  void shouldTranslateMissingServiceRequestPhoneNumberToBadRequest() {
+    assertThat(translator.translate(new ServiceRequestPhoneNumberRequiredException()))
+        .isInstanceOf(BadRequestException.class)
+        .hasMessage("SERVICE_REQUEST_400_004");
   }
 
   @Test

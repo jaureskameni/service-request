@@ -25,6 +25,8 @@ import cm.klg.service_request.application.usecase.AcceptServiceRequestUseCase;
 import cm.klg.service_request.application.usecase.AnswerServiceRequestAgreementUseCase;
 import cm.klg.service_request.application.usecase.AnswerServiceRequestCompletionUseCase;
 import cm.klg.service_request.application.usecase.CancelServiceRequestUseCase;
+import cm.klg.service_request.application.usecase.CountMyServiceRequestsUseCase;
+import cm.klg.service_request.application.usecase.CountProviderServiceRequestsUseCase;
 import cm.klg.service_request.application.usecase.CreateServiceRequestUseCase;
 import cm.klg.service_request.application.usecase.GetMyProviderReviewSummaryUseCase;
 import cm.klg.service_request.application.usecase.GetMyServiceRequestsUseCase;
@@ -57,6 +59,8 @@ public class ServiceRequestController
   private final CreateServiceRequestUseCase createServiceRequestUseCase;
   private final GetMyServiceRequestsUseCase getMyServiceRequestsUseCase;
   private final GetProviderServiceRequestsUseCase getProviderServiceRequestsUseCase;
+  private final CountMyServiceRequestsUseCase countMyServiceRequestsUseCase;
+  private final CountProviderServiceRequestsUseCase countProviderServiceRequestsUseCase;
   private final GetServiceRequestByIdUseCase getServiceRequestByIdUseCase;
   private final AcceptServiceRequestUseCase acceptServiceRequestUseCase;
   private final RejectServiceRequestUseCase rejectServiceRequestUseCase;
@@ -162,7 +166,8 @@ public class ServiceRequestController
                     new GetServiceRequestByIdUseCase.Command(
                         new ServiceRequestId(serviceRequestId), UserId.from(getCurrentUserId()))));
 
-    return ResponseEntity.ok(restMapper.toServiceRequestDTO(result));
+    return ResponseEntity.ok(
+        restMapper.toServiceRequestDTO(result.serviceRequest(), result.phoneNumber()));
   }
 
   @Override
@@ -219,6 +224,16 @@ public class ServiceRequestController
   }
 
   @Override
+  public ResponseEntity<Long> countMyServiceRequests(ServiceRequestStatusDTO status) {
+    var count =
+        useCaseExecutor.executeQuery(
+            () ->
+                countMyServiceRequestsUseCase.execute(
+                    restMapper.toCountMyServiceRequestsCommand(status, getCurrentUserId())));
+    return ResponseEntity.ok(count);
+  }
+
+  @Override
   public ResponseEntity<ServiceRequestPaginateDTO> getAllServiceRequestsForCurrentProvider(
       Integer limit, ServiceRequestStatusDTO status, Integer page) {
     var result =
@@ -228,6 +243,16 @@ public class ServiceRequestController
                     restMapper.toGetProviderServiceRequestsCommand(
                         limit, status, page, getCurrentUserId())));
     return ResponseEntity.status(OK).body(restMapper.toServiceRequestPaginateDTO(result));
+  }
+
+  @Override
+  public ResponseEntity<Long> countProviderServiceRequests(ServiceRequestStatusDTO status) {
+    var count =
+        useCaseExecutor.executeQuery(
+            () ->
+                countProviderServiceRequestsUseCase.execute(
+                    restMapper.toCountProviderServiceRequestsCommand(status, getCurrentUserId())));
+    return ResponseEntity.ok(count);
   }
 
   private UUID getCurrentUserId() {

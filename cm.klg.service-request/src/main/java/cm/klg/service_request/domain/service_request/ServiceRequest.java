@@ -16,6 +16,7 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.Objects;
 import lombok.Getter;
+import org.jspecify.annotations.Nullable;
 
 @Getter
 public class ServiceRequest {
@@ -26,6 +27,7 @@ public class ServiceRequest {
   private final ServiceRequestTitle title;
   private final ServiceRequestDescription description;
   private final ServiceRequestLocation location;
+  private final @Nullable PhoneNumber phoneNumber;
   private ServiceRequestStatus status;
   private ServiceRequestReason reason;
   private UpdatedAt updatedAt;
@@ -46,6 +48,7 @@ public class ServiceRequest {
     this.title = details.title();
     this.description = details.description();
     this.location = details.location();
+    this.phoneNumber = details.phoneNumber();
     this.status = lifecycle.status();
     this.updatedAt = lifecycle.updatedAt();
     this.acceptedAt = lifecycle.acceptedAt();
@@ -92,6 +95,13 @@ public class ServiceRequest {
     return serviceProviderId.equals(providerId);
   }
 
+  public boolean canProviderAccessPhoneNumber(ServiceProviderId providerId) {
+    if (!isAssignedTo(providerId)) {
+      throw new ProviderIsNotInvolvedException();
+    }
+    return status == ServiceRequestStatus.ACCEPTED;
+  }
+
   public ServiceRequestAcceptedEvent accept(ServiceProviderId providerId) {
     if (this.status != ServiceRequestStatus.PENDING) {
       throw new InvalidServiceRequestStatusException();
@@ -117,7 +127,7 @@ public class ServiceRequest {
     return new ServiceRequestCreatedEvent(
         this.id,
         new ServiceRequestParties(this.clientId, this.serviceProviderId, this.serviceTypeId),
-        new ServiceRequestDetails(this.title, this.description, this.location),
+        new ServiceRequestDetails(this.title, this.description, this.location, this.phoneNumber),
         new ServiceRequestLifecycle(
             this.status, this.updatedAt, this.createdAt, this.reason, this.acceptedAt));
   }
@@ -162,7 +172,7 @@ public class ServiceRequest {
   }
 
   public FollowUpParty involvedFollowUpParty(UserId userId, ServiceProviderId providerId) {
-    if (status != ServiceRequestStatus.ACCEPTED) {
+    if (status != ServiceRequestStatus.ACCEPTED && status != ServiceRequestStatus.COMPLETED) {
       throw new InvalidServiceRequestStatusException();
     }
     if (this.clientId.equals(userId)) {
@@ -192,6 +202,10 @@ public class ServiceRequest {
       Duration completionDelay) {
     FollowUpParty party = involvedFollowUpParty(userId, providerId);
     followUp.answerCompletion(party, completionAnswer, completionDelay);
+    if (followUp.getClientCompletion() == FollowUpAnswer.YES
+        && followUp.getProviderCompletion() == FollowUpAnswer.YES) {
+      status = ServiceRequestStatus.COMPLETED;
+    }
     updatedAt = UpdatedAt.from(LocalDateTime.now());
   }
 

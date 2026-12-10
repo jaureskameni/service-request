@@ -3,7 +3,9 @@ package cm.klg.service_request.adapter.messaging.inbound;
 import cm.klg.generated.uam.adapter.messaging.inbound.dto.UamUserCreatedEventDTO;
 import cm.klg.generated.uam.adapter.messaging.inbound.dto.UamUserUpdatedEventDTO;
 import cm.klg.service_request.application.usecase.ApproveServiceProviderUseCase;
+import cm.klg.service_request.application.usecase.BanServiceProviderUseCase;
 import cm.klg.service_request.application.usecase.CreateUserUseCase;
+import cm.klg.service_request.application.usecase.UnbanServiceProviderUseCase;
 import cm.klg.service_request.application.usecase.UpdateUserUseCase;
 import org.mapstruct.BeanMapping;
 import org.mapstruct.InjectionStrategy;
@@ -11,6 +13,8 @@ import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.ReportingPolicy;
 import org.openapitools.model.ServiceProviderServiceProviderApprovedEventDTO;
+import org.openapitools.model.ServiceProviderServiceProviderBannedEventDTO;
+import org.openapitools.model.ServiceProviderServiceProviderUnbannedEventDTO;
 
 @Mapper(
     componentModel = "spring",
@@ -44,4 +48,14 @@ public interface MessagingInboundMapper {
   @Mapping(target = "approvedAt.value", source = "approvedAt")
   ApproveServiceProviderUseCase.ApproveServiceProviderCommand toApproveServiceProviderCommand(
       ServiceProviderServiceProviderApprovedEventDTO providerApprovedEventDTO);
+
+  @BeanMapping(ignoreByDefault = true)
+  @Mapping(target = "serviceProviderId.value", source = "serviceProviderId")
+  BanServiceProviderUseCase.Command toBanServiceProviderCommand(
+      ServiceProviderServiceProviderBannedEventDTO event);
+
+  @BeanMapping(ignoreByDefault = true)
+  @Mapping(target = "serviceProviderId.value", source = "serviceProviderId")
+  UnbanServiceProviderUseCase.Command toUnbanServiceProviderCommand(
+      ServiceProviderServiceProviderUnbannedEventDTO event);
 }

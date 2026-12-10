@@ -13,7 +13,10 @@ import cm.klg.service_request.application.usecase.AcceptServiceRequestUseCase;
 import cm.klg.service_request.application.usecase.AnswerServiceRequestAgreementUseCase;
 import cm.klg.service_request.application.usecase.AnswerServiceRequestCompletionUseCase;
 import cm.klg.service_request.application.usecase.ApproveServiceProviderUseCase;
+import cm.klg.service_request.application.usecase.BanServiceProviderUseCase;
 import cm.klg.service_request.application.usecase.CancelServiceRequestUseCase;
+import cm.klg.service_request.application.usecase.CountMyServiceRequestsUseCase;
+import cm.klg.service_request.application.usecase.CountProviderServiceRequestsUseCase;
 import cm.klg.service_request.application.usecase.CreateServiceRequestUseCase;
 import cm.klg.service_request.application.usecase.CreateUserUseCase;
 import cm.klg.service_request.application.usecase.DeleteUserUseCase;
@@ -27,6 +30,7 @@ import cm.klg.service_request.application.usecase.GetServiceRequestFollowUpUseCa
 import cm.klg.service_request.application.usecase.HideReviewUseCase;
 import cm.klg.service_request.application.usecase.PublishServiceRequestReviewUseCase;
 import cm.klg.service_request.application.usecase.RejectServiceRequestUseCase;
+import cm.klg.service_request.application.usecase.UnbanServiceProviderUseCase;
 import cm.klg.service_request.application.usecase.UpdateUserUseCase;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -34,6 +38,32 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtGra
 
 @Configuration
 public class ServiceRequestBeans implements TransactionBeansProvider {
+
+  @Bean
+  public CountMyServiceRequestsUseCase countMyServiceRequestsUseCase(
+      ServiceRequestRepository serviceRequestRepository) {
+    return new CountMyServiceRequestsUseCase(serviceRequestRepository);
+  }
+
+  @Bean
+  public CountProviderServiceRequestsUseCase countProviderServiceRequestsUseCase(
+      ServiceProviderRepository serviceProviderRepository,
+      ServiceRequestRepository serviceRequestRepository) {
+    return new CountProviderServiceRequestsUseCase(
+        serviceProviderRepository, serviceRequestRepository);
+  }
+
+  @Bean
+  public BanServiceProviderUseCase banServiceProviderUseCase(
+      ServiceProviderRepository serviceProviderRepository) {
+    return new BanServiceProviderUseCase(serviceProviderRepository);
+  }
+
+  @Bean
+  public UnbanServiceProviderUseCase unbanServiceProviderUseCase(
+      ServiceProviderRepository serviceProviderRepository) {
+    return new UnbanServiceProviderUseCase(serviceProviderRepository);
+  }
 
   @Bean
   public JwtGrantedAuthoritiesConverter jwtGrantedAuthoritiesConverter() {
@@ -86,8 +116,10 @@ public class ServiceRequestBeans implements TransactionBeansProvider {
   @Bean
   public GetServiceRequestByIdUseCase getServiceRequestByIdUseCase(
       ServiceRequestRepository serviceRequestRepository,
-      ServiceProviderRepository serviceProviderRepository) {
-    return new GetServiceRequestByIdUseCase(serviceRequestRepository, serviceProviderRepository);
+      ServiceProviderRepository serviceProviderRepository,
+      UserRepository userRepository) {
+    return new GetServiceRequestByIdUseCase(
+        serviceRequestRepository, serviceProviderRepository, userRepository);
   }
 
   @Bean

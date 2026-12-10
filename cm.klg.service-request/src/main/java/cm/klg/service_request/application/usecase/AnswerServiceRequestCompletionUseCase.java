@@ -4,7 +4,6 @@ import cm.klg.service_request.application.config.Configurations;
 import cm.klg.service_request.application.outbound.ServiceProviderRepository;
 import cm.klg.service_request.application.outbound.ServiceRequestRepository;
 import cm.klg.service_request.domain.service_provider.ServiceProviderId;
-import cm.klg.service_request.domain.service_provider.ServiceProviderNotFoundException;
 import cm.klg.service_request.domain.service_request.FollowUpAnswer;
 import cm.klg.service_request.domain.service_request.ServiceRequestId;
 import cm.klg.service_request.domain.user.UserId;
@@ -27,11 +26,10 @@ public class AnswerServiceRequestCompletionUseCase {
   }
 
   private ServiceProviderId providerIdFor(UserId userId) {
-    try {
-      return serviceProviderRepository.loadByUserId(userId).getId();
-    } catch (ServiceProviderNotFoundException exception) {
-      return ServiceProviderId.NULL;
-    }
+    return serviceProviderRepository
+        .loadApprovedByUserId(userId)
+        .map(provider -> provider.getId())
+        .orElse(ServiceProviderId.NULL);
   }
 
   public record Command(

@@ -14,6 +14,17 @@ import org.springframework.data.repository.query.Param;
 public interface ServiceRequestSpringRepository
     extends JpaRepository<@NonNull ServiceRequestJpa, @NonNull UUID> {
 
+  boolean existsByClientIdAndServiceTypeIdAndStatusIn(
+      UUID clientId, UUID serviceTypeId, java.util.Collection<String> statuses);
+
+  long countByClientId(UUID clientId);
+
+  long countByClientIdAndStatus(UUID clientId, String status);
+
+  long countByProviderId(UUID providerId);
+
+  long countByProviderIdAndStatus(UUID providerId, String status);
+
   @Query(
       "select request from ServiceRequestJpa request "
           + "left join fetch request.followUp where request.id = :id")

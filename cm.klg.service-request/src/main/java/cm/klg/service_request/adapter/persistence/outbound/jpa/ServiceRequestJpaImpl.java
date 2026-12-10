@@ -7,12 +7,14 @@ import cm.klg.service_request.domain.service_request.ServiceRequest;
 import cm.klg.service_request.domain.service_request.ServiceRequestId;
 import cm.klg.service_request.domain.service_request.ServiceRequestNotFoundException;
 import cm.klg.service_request.domain.service_request.ServiceRequestStatus;
+import cm.klg.service_request.domain.service_request.ServiceTypeId;
 import cm.klg.service_request.domain.user.UserId;
 import cm.klg.service_request.utils.PageData;
 import cm.klg.service_request.utils.PaginationFetchRequest;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 
@@ -33,6 +35,30 @@ public class ServiceRequestJpaImpl implements ServiceRequestRepository {
             .orElseThrow(ServiceRequestNotFoundException::new);
     jpaMapper.toJpa(serviceRequestJpa, serviceRequest);
     springRepository.save(serviceRequestJpa);
+  }
+
+  @Override
+  public boolean existsActiveRequest(@NonNull UserId userId, @NonNull ServiceTypeId serviceTypeId) {
+    return springRepository.existsByClientIdAndServiceTypeIdAndStatusIn(
+        userId.value(),
+        serviceTypeId.value(),
+        java.util.List.of(
+            ServiceRequestStatus.PENDING.name(), ServiceRequestStatus.ACCEPTED.name()));
+  }
+
+  @Override
+  public long countMyRequests(@NonNull UserId userId, @Nullable ServiceRequestStatus status) {
+    return status == null
+        ? springRepository.countByClientId(userId.value())
+        : springRepository.countByClientIdAndStatus(userId.value(), status.name());
+  }
+
+  @Override
+  public long countRequestsByProvider(
+      @NonNull ServiceProviderId providerId, @Nullable ServiceRequestStatus status) {
+    return status == null
+        ? springRepository.countByProviderId(providerId.value())
+        : springRepository.countByProviderIdAndStatus(providerId.value(), status.name());
   }
 
   @Override

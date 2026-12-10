@@ -47,6 +47,9 @@ public class ServiceRequestJpa extends AggregateRootEntity<UUID> {
   @Column(name = "c_location")
   private String location;
 
+  @Column(name = "c_phone_number")
+  private String phoneNumber;
+
   @Column(name = "c_status")
   private String status;
 

@@ -3,6 +3,7 @@ package cm.klg.service_request.application.usecase;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -11,9 +12,12 @@ import cm.klg.service_request.application.outbound.ServiceProviderRepository;
 import cm.klg.service_request.application.outbound.ServiceRequestRepository;
 import cm.klg.service_request.domain.service_provider.ServiceProviderId;
 import cm.klg.service_request.domain.service_provider.ServiceProviderNotFoundException;
+import cm.klg.service_request.domain.service_request.ActiveServiceRequestAlreadyExistsException;
+import cm.klg.service_request.domain.service_request.PhoneNumber;
 import cm.klg.service_request.domain.service_request.ServiceRequest;
 import cm.klg.service_request.domain.service_request.ServiceRequestDescription;
 import cm.klg.service_request.domain.service_request.ServiceRequestLocation;
+import cm.klg.service_request.domain.service_request.ServiceRequestPhoneNumberRequiredException;
 import cm.klg.service_request.domain.service_request.ServiceRequestStatus;
 import cm.klg.service_request.domain.service_request.ServiceRequestTitle;
 import cm.klg.service_request.domain.service_request.ServiceTypeId;
@@ -49,7 +53,8 @@ class CreateServiceRequestUseCaseTest {
             serviceTypeId,
             ServiceRequestTitle.from("title"),
             ServiceRequestDescription.from("description"),
-            ServiceRequestLocation.from("location"));
+            ServiceRequestLocation.from("location"),
+            PhoneNumber.from("699999999"));
     when(serviceProviderRepository.existsById(providerId)).thenReturn(true);
     when(serviceProviderRepository.isApprovedById(providerId)).thenReturn(true);
 
@@ -70,6 +75,7 @@ class CreateServiceRequestUseCaseTest {
               assertThat(serviceRequest.getDescription().value()).isEqualTo("description");
               assertThat(serviceRequest.getLocation()).isNotNull();
               assertThat(serviceRequest.getLocation().value()).isEqualTo("location");
+              assertThat(serviceRequest.getPhoneNumber()).isEqualTo(PhoneNumber.from("699999999"));
               assertThat(serviceRequest.getStatus()).isEqualTo(ServiceRequestStatus.PENDING);
             });
 
@@ -84,7 +90,7 @@ class CreateServiceRequestUseCaseTest {
     ServiceTypeId serviceTypeId = ServiceTypeId.from(UUID.randomUUID());
     var command =
         new CreateServiceRequestUseCase.Command(
-            userId, providerId, serviceTypeId, null, null, null);
+            userId, providerId, serviceTypeId, null, null, null, PhoneNumber.from("699999999"));
     when(serviceProviderRepository.existsById(providerId)).thenReturn(true);
     when(serviceProviderRepository.isApprovedById(providerId)).thenReturn(true);
 
@@ -107,11 +113,47 @@ class CreateServiceRequestUseCaseTest {
             ServiceTypeId.from(UUID.randomUUID()),
             ServiceRequestTitle.from("title"),
             ServiceRequestDescription.from("description"),
-            ServiceRequestLocation.from("location"));
+            ServiceRequestLocation.from("location"),
+            PhoneNumber.from("699999999"));
     when(serviceProviderRepository.existsById(providerId)).thenReturn(false);
 
     assertThatThrownBy(() -> useCase.execute(command))
         .isInstanceOf(ServiceProviderNotFoundException.class);
     verifyNoInteractions(serviceRequestRepository);
+  }
+
+  @Test
+  void shouldRejectMissingOrBlankPhoneNumberBeforeCheckingProvider() {
+    var command =
+        new CreateServiceRequestUseCase.Command(
+            UserId.from(UUID.randomUUID()),
+            ServiceProviderId.generate(),
+            ServiceTypeId.from(UUID.randomUUID()),
+            null,
+            null,
+            null,
+            PhoneNumber.from("   "));
+
+    assertThatThrownBy(() -> useCase.execute(command))
+        .isInstanceOf(ServiceRequestPhoneNumberRequiredException.class)
+        .hasMessage("SERVICE_REQUEST_400_004");
+    verifyNoInteractions(serviceProviderRepository, serviceRequestRepository);
+  }
+
+  @Test
+  void shouldRejectCreationWhenAnActiveRequestAlreadyExistsForTheService() {
+    UserId userId = UserId.from(UUID.randomUUID());
+    ServiceProviderId providerId = ServiceProviderId.generate();
+    ServiceTypeId serviceTypeId = ServiceTypeId.from(UUID.randomUUID());
+    var command =
+        new CreateServiceRequestUseCase.Command(
+            userId, providerId, serviceTypeId, null, null, null, PhoneNumber.from("699999999"));
+    when(serviceProviderRepository.existsById(providerId)).thenReturn(true);
+    when(serviceProviderRepository.isApprovedById(providerId)).thenReturn(true);
+    when(serviceRequestRepository.existsActiveRequest(userId, serviceTypeId)).thenReturn(true);
+
+    assertThatThrownBy(() -> useCase.execute(command))
+        .isInstanceOf(ActiveServiceRequestAlreadyExistsException.class);
+    verify(serviceRequestRepository, never()).insert(any());
   }
 }

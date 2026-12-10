@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import cm.klg.common.base.domain.CreatedAt;
 import cm.klg.service_request.domain.service_provider.ServiceProviderId;
 import cm.klg.service_request.domain.user.UserId;
+import java.time.Duration;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
@@ -95,6 +96,41 @@ class ServiceRequestDomainTest {
     assertThat(event.userId()).isEqualTo(serviceRequest.getClientId());
     assertThat(event.providerId()).isEqualTo(serviceRequest.getServiceProviderId());
     assertThat(event.status()).isEqualTo(ServiceRequestStatus.ACCEPTED);
+    assertThat(serviceRequest.canProviderAccessPhoneNumber(providerId)).isTrue();
+    org.junit.jupiter.api.Assertions.assertThrows(
+        ProviderIsNotInvolvedException.class,
+        () -> serviceRequest.canProviderAccessPhoneNumber(ServiceProviderId.generate()));
+  }
+
+  @Test
+  void shouldNotAllowPhoneNumberAccessBeforeAcceptance() {
+    ServiceProviderId providerId = ServiceProviderId.generate();
+    ServiceRequest serviceRequest =
+        ServiceRequest.of(
+            new ServiceRequestParties(
+                UserId.from(UUID.randomUUID()), providerId, ServiceTypeId.from(UUID.randomUUID())),
+            new ServiceRequestDetails(null, null, null));
+
+    assertThat(serviceRequest.canProviderAccessPhoneNumber(providerId)).isFalse();
+  }
+
+  @Test
+  void shouldCompleteRequestWhenBothPartiesConfirmCompletion() {
+    UserId clientId = UserId.from(UUID.randomUUID());
+    ServiceProviderId providerId = ServiceProviderId.generate();
+    ServiceRequest request =
+        ServiceRequest.of(
+            new ServiceRequestParties(clientId, providerId, ServiceTypeId.from(UUID.randomUUID())),
+            new ServiceRequestDetails(null, null, null));
+    request.accept(providerId);
+    request.answerAgreement(clientId, ServiceProviderId.NULL, FollowUpAnswer.YES);
+    request.answerAgreement(UserId.NULL, providerId, FollowUpAnswer.YES);
+
+    request.answerCompletion(clientId, ServiceProviderId.NULL, FollowUpAnswer.YES, Duration.ZERO);
+    assertThat(request.getStatus()).isEqualTo(ServiceRequestStatus.ACCEPTED);
+    request.answerCompletion(UserId.NULL, providerId, FollowUpAnswer.YES, Duration.ZERO);
+
+    assertThat(request.getStatus()).isEqualTo(ServiceRequestStatus.COMPLETED);
   }
 
   @Test

@@ -17,7 +17,7 @@ courant.
 | `title`             | `String` nullable        | `title`         | Titre de la demande, absent si non renseigné.                   |
 | `description`       | `String` nullable        | `description`   | Détails de la demande, absents si non renseignés.               |
 | `location`          | `String` nullable        | `location`      | Lieu d'intervention, absent si non renseigné.                   |
-| `status`            | `String`                 | `status`        | Statut : `PENDING`, `ACCEPTED`, `REJECTED` ou `CANCELLED`.      |
+| `status`            | `String`                 | `status`        | Statut : `PENDING`, `ACCEPTED`, `REJECTED`, `CANCELLED` ou `COMPLETED`. |
 | `reason`            | `String` nullable        | `reason`        | Motif fourni lors du rejet, sinon absent.                       |
 | `createdAt`         | `LocalDateTime`          | `createdAt`     | Date de création de la demande.                                 |
 | `updatedAt`         | `LocalDateTime` nullable | `updatedAt`     | Date de la dernière transition, absente avant toute transition. |
@@ -30,6 +30,12 @@ courant.
   `count`.
 - Le DTO REST nomme l'identifiant du prestataire `providerId`, tandis que la projection applicative le nomme
   `serviceProviderId`.
+- `GET /my/service-request/count` compte les demandes créées par l'utilisateur connecté; `GET
+  /my/provider/service-requests/count` compte celles assignées au prestataire connecté. Les deux routes acceptent le
+  filtre optionnel `status`; lorsqu'il est absent, le comptage porte sur tous les statuts.
+- Le détail REST `ServiceRequest` expose aussi `phoneNumber` selon les règles d'accès : il n'est renvoyé au prestataire
+  qu'après acceptation et n'est pas renvoyé au client dans cette réponse. Ce champ ne fait pas partie de la projection
+  `ServiceRequestView1` utilisée pour les listes.
 
 Le contrat des champs REST est défini dans
 [`main.yml`](../openapi/inbound/main.yml). Cette vue ne contient aucune information de profil du prestataire ou de
