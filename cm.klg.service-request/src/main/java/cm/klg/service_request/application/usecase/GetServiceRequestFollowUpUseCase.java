@@ -4,8 +4,8 @@ import cm.klg.service_request.application.config.Configurations;
 import cm.klg.service_request.application.outbound.ReviewRepository;
 import cm.klg.service_request.application.outbound.ServiceProviderRepository;
 import cm.klg.service_request.application.outbound.ServiceRequestRepository;
+import cm.klg.service_request.domain.service_provider.ServiceProvider;
 import cm.klg.service_request.domain.service_provider.ServiceProviderId;
-import cm.klg.service_request.domain.service_provider.ServiceProviderNotFoundException;
 import cm.klg.service_request.domain.service_request.ServiceRequest;
 import cm.klg.service_request.domain.service_request.ServiceRequestFollowUpActions;
 import cm.klg.service_request.domain.service_request.ServiceRequestId;
@@ -33,11 +33,10 @@ public class GetServiceRequestFollowUpUseCase {
   }
 
   private ServiceProviderId providerIdFor(UserId userId) {
-    try {
-      return serviceProviderRepository.loadByUserId(userId).getId();
-    } catch (ServiceProviderNotFoundException exception) {
-      return ServiceProviderId.NULL;
-    }
+    return serviceProviderRepository
+        .loadApprovedByUserId(userId)
+        .map(ServiceProvider::getId)
+        .orElse(ServiceProviderId.NULL);
   }
 
   public record Command(ServiceRequestId serviceRequestId, UserId userId) {}
