@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Z-Link · Service Request API (local)",
-    "description": "Collection alignée sur specs/openapi/inbound/main.yml et la sécurité du service. Base locale : http://localhost:8086. Renseignez les tokens et remplacez les UUID d'exemple par des identifiants existants. Les routes publiques d'avis n'exigent pas de token.",
+    "description": "Collection alignée sur specs/openapi/inbound/main.yml et la sécurité du service. Base locale : http://localhost:8086. PostgreSQL, Kafka et Keycloak doivent être configurés. Renseignez les tokens et remplacez les UUID d'exemple par des identifiants existants. Les actions du prestataire et les avis publics exigent un prestataire au statut APPROVED; le JWT d'administration pour masquer un avis doit contenir le scope review:hide.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -268,7 +268,7 @@
             "method": "PUT",
             "header": [],
             "url": "{{baseUrl}}/service-request/{{serviceRequestId}}/accept",
-            "description": "Accepte une demande adressée au prestataire connecté. Aucun corps.",
+            "description": "Accepte une demande adressée au prestataire connecté, uniquement si son statut est APPROVED. Aucun corps.",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -304,7 +304,7 @@
               }
             ],
             "url": "{{baseUrl}}/service-request/{{serviceRequestId}}/reject",
-            "description": "Rejette une demande adressée au prestataire connecté.",
+            "description": "Rejette une demande adressée au prestataire connecté, uniquement si son statut est APPROVED.",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -344,7 +344,7 @@
             "method": "GET",
             "header": [],
             "url": "{{baseUrl}}/me/reviews/summary",
-            "description": "Statistiques publiques des avis du prestataire connecté.",
+            "description": "Statistiques des avis du prestataire connecté si son statut est APPROVED.",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -380,7 +380,7 @@
             "method": "GET",
             "header": [],
             "url": "{{baseUrl}}/service-request/{{serviceRequestId}}/follow-up",
-            "description": "Retourne l'état bilatéral et les actions disponibles pour l'appelant.",
+            "description": "Retourne l'état bilatéral et les actions disponibles. Le prestataire assigné doit être APPROVED; son client peut toujours consulter le suivi.",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -416,7 +416,7 @@
               }
             ],
             "url": "{{baseUrl}}/service-request/{{serviceRequestId}}/follow-up/agreement",
-            "description": "Enregistre YES ou NO pour la partie correspondant au token. Changez le token pour répondre comme prestataire.",
+            "description": "Enregistre YES ou NO pour la partie correspondant au token. Le prestataire doit être APPROVED; utilisez userToken pour le client et providerToken pour le prestataire.",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -461,7 +461,7 @@
               }
             ],
             "url": "{{baseUrl}}/service-request/{{serviceRequestId}}/follow-up/service-completion",
-            "description": "Déclare YES ou NO pour la fin du service, lorsque l'action est disponible. Changez le token pour répondre comme prestataire.",
+            "description": "Déclare YES ou NO pour la fin du service, lorsque l'action est disponible. Le prestataire doit être APPROVED; utilisez userToken pour le client et providerToken pour le prestataire.",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -506,7 +506,7 @@
             "method": "GET",
             "header": [],
             "url": "{{baseUrl}}/service-request/{{serviceRequestId}}",
-            "description": "Retourne le détail si le JWT appartient au client ou au prestataire approuvé assigné.",
+            "description": "Retourne le détail si le JWT appartient au client ou au prestataire APPROVED assigné.",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -566,7 +566,7 @@
             "method": "GET",
             "header": [],
             "url": "{{baseUrl}}/service-provider/{{providerId}}/reviews/summary",
-            "description": "Retourne la note moyenne et la distribution des notes. Appel public.",
+            "description": "Retourne la note moyenne et la distribution des notes si le prestataire est APPROVED. Appel public sans token.",
             "auth": {
               "type": "noauth"
             }

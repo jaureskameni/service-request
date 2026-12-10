@@ -15,6 +15,8 @@ components:
       enum:
       - "SERVICE_PROVIDER_APPROVED"
       - "SERVICE_PROVIDER_REJECTED"
+      - "SERVICE_PROVIDER_BANNED"
+      - "SERVICE_PROVIDER_UNBANNED"
       - "SERVICE_PROVIDER_PROFILE_IMAGE_APPROVED"
       - "SERVICE_PROVIDER_PROFILE_IMAGE_REJECTED"
     RejectionReason:
@@ -59,6 +61,36 @@ components:
         reason:
           $ref: "#/components/schemas/RejectionReason"
         rejectedAt:
+          type: "string"
+          format: "date-time"
+    ServiceProviderBannedEventDTO:
+      type: "object"
+      properties:
+        serviceProviderId:
+          type: "string"
+          format: "uuid"
+        userId:
+          type: "string"
+          format: "uuid"
+        bannedBy:
+          type: "string"
+          format: "uuid"
+        bannedAt:
+          type: "string"
+          format: "date-time"
+    ServiceProviderUnbannedEventDTO:
+      type: "object"
+      properties:
+        serviceProviderId:
+          type: "string"
+          format: "uuid"
+        userId:
+          type: "string"
+          format: "uuid"
+        unbannedBy:
+          type: "string"
+          format: "uuid"
+        unbannedAt:
           type: "string"
           format: "date-time"
     ServiceProviderProfileImageApprovedEventDTO:

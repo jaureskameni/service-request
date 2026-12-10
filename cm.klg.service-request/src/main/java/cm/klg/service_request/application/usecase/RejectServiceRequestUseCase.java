@@ -3,7 +3,6 @@ package cm.klg.service_request.application.usecase;
 import cm.klg.service_request.application.outbound.DomainEventPublisher;
 import cm.klg.service_request.application.outbound.ServiceProviderRepository;
 import cm.klg.service_request.application.outbound.ServiceRequestRepository;
-import cm.klg.service_request.domain.service_provider.ServiceProvider;
 import cm.klg.service_request.domain.service_provider.UnauthorizedProviderException;
 import cm.klg.service_request.domain.service_request.ServiceRequest;
 import cm.klg.service_request.domain.service_request.ServiceRequestId;
@@ -18,10 +17,10 @@ public class RejectServiceRequestUseCase {
   private final DomainEventPublisher domainEventPublisher;
 
   public void execute(Command command) {
-    if (!serviceProviderRepository.isApprovedByUserId(command.userId)) {
-      throw new UnauthorizedProviderException();
-    }
-    ServiceProvider serviceProvider = serviceProviderRepository.loadByUserId(command.userId);
+    var serviceProvider =
+        serviceProviderRepository
+            .loadApprovedByUserId(command.userId())
+            .orElseThrow(UnauthorizedProviderException::new);
 
     ServiceRequest serviceRequest = serviceRequestRepository.load(command.serviceRequestId());
 

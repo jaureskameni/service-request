@@ -1,8 +1,10 @@
 package cm.klg.service_request.adapter.messaging.inbound;
 
 import cm.klg.service_request.application.usecase.ApproveServiceProviderUseCase;
+import cm.klg.service_request.application.usecase.BanServiceProviderUseCase;
 import cm.klg.service_request.application.usecase.CreateUserUseCase;
 import cm.klg.service_request.application.usecase.DeleteUserUseCase;
+import cm.klg.service_request.application.usecase.UnbanServiceProviderUseCase;
 import cm.klg.service_request.application.usecase.UpdateUserUseCase;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -34,5 +36,17 @@ public class MessagingInboundSpringBeans {
       MessagingInboundMapper messagingInboundMapper) {
     return new ApproveServiceProviderInboundEventHandler(
         approveServiceProviderUseCase, messagingInboundMapper);
+  }
+
+  @Bean
+  public BanServiceProviderInboundEventHandler banServiceProviderInboundEventHandler(
+      BanServiceProviderUseCase useCase, MessagingInboundMapper mapper) {
+    return new BanServiceProviderInboundEventHandler(useCase, mapper);
+  }
+
+  @Bean
+  public UnbanServiceProviderInboundEventHandler unbanServiceProviderInboundEventHandler(
+      UnbanServiceProviderUseCase useCase, MessagingInboundMapper mapper) {
+    return new UnbanServiceProviderInboundEventHandler(useCase, mapper);
   }
 }

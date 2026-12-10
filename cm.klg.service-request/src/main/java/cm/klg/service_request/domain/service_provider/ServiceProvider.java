@@ -40,4 +40,12 @@ public class ServiceProvider {
     this.status = ServiceProviderStatus.REJECTED;
     this.approvedAt = null;
   }
+
+  public void ban() {
+    this.status = ServiceProviderStatus.BANNED;
+  }
+
+  public void unban() {
+    this.status = ServiceProviderStatus.APPROVED;
+  }
 }
