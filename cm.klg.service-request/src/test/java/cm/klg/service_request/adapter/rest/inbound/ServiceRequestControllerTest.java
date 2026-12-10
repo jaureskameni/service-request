@@ -50,11 +50,12 @@ class ServiceRequestControllerTest {
   void getServiceRequestByIdTest() {
     // Given
     UUID serviceRequestId = UUID.randomUUID();
-    var result = mock(ServiceRequest.class);
+    var request = mock(ServiceRequest.class);
+    var result = new GetServiceRequestByIdUseCase.Response(request, null);
     var dto = new ServiceRequestDTO().id(serviceRequestId);
 
     BDDMockito.given(useCaseExecutor.executeQuery(any())).willReturn(result);
-    BDDMockito.given(restMapper.toServiceRequestDTO(result)).willReturn(dto);
+    BDDMockito.given(restMapper.toServiceRequestDTO(request, null)).willReturn(dto);
 
     // When
     var resultUnderTest =
@@ -144,6 +145,9 @@ class ServiceRequestControllerTest {
         new ServiceRequestRegisterDTO()
             .providerId(UUID.randomUUID())
             .serviceTypeId(UUID.randomUUID())
+            .phoneNumber(
+                new cm.klg.generated.service.request.adapter.rest.inbound.dto.PhoneNumberDTO()
+                    .phoneNumber("699999999"))
             .title("title")
             .description("description")
             .location("location");

@@ -15,6 +15,8 @@ import cm.klg.service_request.application.usecase.AnswerServiceRequestCompletion
 import cm.klg.service_request.application.usecase.ApproveServiceProviderUseCase;
 import cm.klg.service_request.application.usecase.BanServiceProviderUseCase;
 import cm.klg.service_request.application.usecase.CancelServiceRequestUseCase;
+import cm.klg.service_request.application.usecase.CountMyServiceRequestsUseCase;
+import cm.klg.service_request.application.usecase.CountProviderServiceRequestsUseCase;
 import cm.klg.service_request.application.usecase.CreateServiceRequestUseCase;
 import cm.klg.service_request.application.usecase.CreateUserUseCase;
 import cm.klg.service_request.application.usecase.DeleteUserUseCase;
@@ -36,6 +38,20 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtGra
 
 @Configuration
 public class ServiceRequestBeans implements TransactionBeansProvider {
+
+  @Bean
+  public CountMyServiceRequestsUseCase countMyServiceRequestsUseCase(
+      ServiceRequestRepository serviceRequestRepository) {
+    return new CountMyServiceRequestsUseCase(serviceRequestRepository);
+  }
+
+  @Bean
+  public CountProviderServiceRequestsUseCase countProviderServiceRequestsUseCase(
+      ServiceProviderRepository serviceProviderRepository,
+      ServiceRequestRepository serviceRequestRepository) {
+    return new CountProviderServiceRequestsUseCase(
+        serviceProviderRepository, serviceRequestRepository);
+  }
 
   @Bean
   public BanServiceProviderUseCase banServiceProviderUseCase(
@@ -100,8 +116,10 @@ public class ServiceRequestBeans implements TransactionBeansProvider {
   @Bean
   public GetServiceRequestByIdUseCase getServiceRequestByIdUseCase(
       ServiceRequestRepository serviceRequestRepository,
-      ServiceProviderRepository serviceProviderRepository) {
-    return new GetServiceRequestByIdUseCase(serviceRequestRepository, serviceProviderRepository);
+      ServiceProviderRepository serviceProviderRepository,
+      UserRepository userRepository) {
+    return new GetServiceRequestByIdUseCase(
+        serviceRequestRepository, serviceProviderRepository, userRepository);
   }
 
   @Bean

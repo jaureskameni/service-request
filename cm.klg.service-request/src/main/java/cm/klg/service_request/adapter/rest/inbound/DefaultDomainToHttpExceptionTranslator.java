@@ -15,6 +15,7 @@ import cm.klg.service_request.domain.review.ReviewNotEligibleException;
 import cm.klg.service_request.domain.review.ReviewNotFoundException;
 import cm.klg.service_request.domain.service_provider.ServiceProviderNotFoundException;
 import cm.klg.service_request.domain.service_provider.UnauthorizedProviderException;
+import cm.klg.service_request.domain.service_request.ActiveServiceRequestAlreadyExistsException;
 import cm.klg.service_request.domain.service_request.CompletionNotYetAvailableException;
 import cm.klg.service_request.domain.service_request.InvalidFollowUpTransitionException;
 import cm.klg.service_request.domain.service_request.InvalidServiceRequestStatusException;
@@ -23,6 +24,7 @@ import cm.klg.service_request.domain.service_request.RequestDoesNotBelongToProvi
 import cm.klg.service_request.domain.service_request.RequestDoesNotBelongToUserException;
 import cm.klg.service_request.domain.service_request.ServiceRequestFollowUpNotFoundException;
 import cm.klg.service_request.domain.service_request.ServiceRequestNotFoundException;
+import cm.klg.service_request.domain.service_request.ServiceRequestPhoneNumberRequiredException;
 import cm.klg.service_request.domain.service_request.UserIsNotInvolvedException;
 import cm.klg.service_request.domain.user.UserNotFoundException;
 import java.util.Optional;
@@ -34,7 +36,8 @@ public record DefaultDomainToHttpExceptionTranslator() implements DomainToHttpEx
     return switch (ex) {
       case InvalidPaginationDataException _,
           InvalidReviewException _,
-          InvalidReviewModerationException _ ->
+          InvalidReviewModerationException _,
+          ServiceRequestPhoneNumberRequiredException _ ->
           new BadRequestException(message);
       case RequestDoesNotBelongToProviderException _,
           RequestDoesNotBelongToUserException _,
@@ -52,8 +55,10 @@ public record DefaultDomainToHttpExceptionTranslator() implements DomainToHttpEx
           InvalidFollowUpTransitionException _,
           CompletionNotYetAvailableException _,
           ReviewAlreadyExistsException _,
-          ReviewNotEligibleException _ ->
+          ReviewNotEligibleException _,
+          ActiveServiceRequestAlreadyExistsException _ ->
           new ConflictException(message);
+      case IllegalArgumentException _ -> new BadRequestException(message);
       default -> new InternalException(message, ex);
     };
   }
