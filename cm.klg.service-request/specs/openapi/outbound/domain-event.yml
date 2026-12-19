@@ -25,6 +25,7 @@ components:
       - "ACCEPTED"
       - "REJECTED"
       - "CANCELLED"
+      - "COMPLETED"
     ServiceRequestCreatedEventDTO:
       type: "object"
       required:

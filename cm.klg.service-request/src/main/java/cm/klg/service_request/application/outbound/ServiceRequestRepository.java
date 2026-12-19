@@ -6,14 +6,22 @@ import cm.klg.service_request.domain.service_request.ServiceRequest;
 import cm.klg.service_request.domain.service_request.ServiceRequestId;
 import cm.klg.service_request.domain.service_request.ServiceRequestNotFoundException;
 import cm.klg.service_request.domain.service_request.ServiceRequestStatus;
+import cm.klg.service_request.domain.service_request.ServiceTypeId;
 import cm.klg.service_request.domain.user.UserId;
 import cm.klg.service_request.utils.PageData;
 import cm.klg.service_request.utils.PaginationFetchRequest;
+import org.jspecify.annotations.Nullable;
 
 public interface ServiceRequestRepository {
   void insert(ServiceRequest serviceRequest);
 
   void update(ServiceRequest serviceRequest);
+
+  boolean existsActiveRequest(UserId userId, ServiceTypeId serviceTypeId);
+
+  long countMyRequests(UserId userId, @Nullable ServiceRequestStatus status);
+
+  long countRequestsByProvider(ServiceProviderId providerId, @Nullable ServiceRequestStatus status);
 
   PageData<ServiceRequestView1> loadAllMyRequestsAsView1(
       UserId userId, PaginationFetchRequest pagination);

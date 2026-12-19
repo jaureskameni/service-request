@@ -125,6 +125,7 @@ public interface JpaMapper {
   @Mapping(target = "title", source = "title")
   @Mapping(target = "description", source = "description")
   @Mapping(target = "location", source = "location")
+  @Mapping(target = "phoneNumber", source = "phoneNumber.value")
   @Mapping(target = "status", source = "status")
   @Mapping(target = "updatedAt", source = "updatedAt.value")
   @Mapping(target = "acceptedAt", source = "acceptedAt.value")
@@ -140,6 +141,7 @@ public interface JpaMapper {
   @Mapping(target = "title", source = "title")
   @Mapping(target = "description", source = "description")
   @Mapping(target = "location", source = "location")
+  @Mapping(target = "phoneNumber", source = "phoneNumber.value")
   @Mapping(target = "status", source = "status")
   @Mapping(target = "updatedAt", source = "updatedAt.value")
   @Mapping(target = "acceptedAt", source = "acceptedAt.value")
@@ -201,7 +203,8 @@ public interface JpaMapper {
         new ServiceRequestDetails(
             ServiceRequestTitle.from(jpa.getTitle()),
             ServiceRequestDescription.from(jpa.getDescription()),
-            ServiceRequestLocation.from(jpa.getLocation())),
+            ServiceRequestLocation.from(jpa.getLocation()),
+            cm.klg.service_request.domain.service_request.PhoneNumber.from(jpa.getPhoneNumber())),
         new ServiceRequestLifecycle(
             ServiceRequestStatus.valueOf(jpa.getStatus()),
             UpdatedAt.from(jpa.getUpdatedAt()),

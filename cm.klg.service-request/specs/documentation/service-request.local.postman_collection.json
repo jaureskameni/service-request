@@ -84,7 +84,7 @@
               }
             ],
             "url": "{{baseUrl}}/service-request",
-            "description": "Crée une demande. Le client doit être connecté; le prestataire ciblé doit être approuvé.",
+            "description": "Crée une demande. phoneNumber est requis au format objet avec un champ phoneNumber. Le prestataire ciblé doit être approuvé; une demande active existe au plus par client et type de service.",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -97,7 +97,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"providerId\": \"{{providerId}}\",\n  \"serviceTypeId\": \"{{serviceTypeId}}\",\n  \"title\": \"Réparation de plomberie\",\n  \"description\": \"Réparer une fuite sous l'évier.\",\n  \"location\": \"Douala\"\n}",
+              "raw": "{\n  \"providerId\": \"{{providerId}}\",\n  \"serviceTypeId\": \"{{serviceTypeId}}\",\n  \"phoneNumber\": {\n    \"phoneNumber\": \"+237699000000\"\n  },\n  \"title\": \"Réparation de plomberie\",\n  \"description\": \"Réparer une fuite sous l'évier.\",\n  \"location\": \"Douala\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -126,6 +126,55 @@
             "header": [],
             "url": "{{baseUrl}}/my/service-request?status={{status}}&page={{page}}&limit={{limit}}",
             "description": "Liste paginée des demandes du client connecté. limit : 10 à 100; page : zéro ou plus.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Réponse HTTP 200 attendue\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Compter mes demandes [GET /my/service-request/count]",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/my/service-request/count",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "my",
+                "service-request",
+                "count"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "{{status}}",
+                  "description": "Optionnel. Activez ce paramètre pour compter un statut précis; désactivé, tous les statuts sont comptés.",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Compte les demandes du client connecté. Le filtre status est optionnel; sans lui, tous les statuts sont comptés.",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -238,6 +287,56 @@
             "header": [],
             "url": "{{baseUrl}}/my/provider/service-requests?status={{status}}&page={{page}}&limit={{limit}}",
             "description": "Liste les demandes du prestataire approuvé connecté. limit : 10 à 100; page : zéro ou plus.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{providerToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Réponse HTTP 200 attendue\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Compter les demandes reçues [GET /my/provider/service-requests/count]",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/my/provider/service-requests/count",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "my",
+                "provider",
+                "service-requests",
+                "count"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "{{status}}",
+                  "description": "Optionnel. Activez ce paramètre pour compter un statut précis; désactivé, tous les statuts sont comptés.",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Compte les demandes reçues par le prestataire APPROVED connecté. Le filtre status est optionnel; sans lui, tous les statuts sont comptés.",
             "auth": {
               "type": "bearer",
               "bearer": [

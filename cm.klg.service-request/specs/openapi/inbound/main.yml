@@ -26,6 +26,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/CreationResponse"
+        "400":
+          description: "SERVICE_REQUEST_400_004"
         "403":
           description: "SERVICE_REQUEST_403_003"
         "404":
@@ -405,6 +407,52 @@ paths:
                 $ref: "#/components/schemas/ServiceRequestPaginate"
         "400":
           description: "SERVICE_REQUEST_400_001"
+  /my/service-request/count:
+    get:
+      tags:
+      - "ServiceRequest"
+      summary: "Count the authenticated client's service requests"
+      operationId: "countMyServiceRequests"
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: "status"
+        in: "query"
+        required: false
+        schema:
+          $ref: "#/components/schemas/ServiceRequestStatus"
+      responses:
+        "200":
+          description: "Total number of service requests matching the optional status"
+          content:
+            application/json:
+              schema:
+                type: "integer"
+                format: "int64"
+  /my/provider/service-requests/count:
+    get:
+      tags:
+      - "ServiceRequest"
+      summary: "Count service requests assigned to the authenticated provider"
+      operationId: "countProviderServiceRequests"
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: "status"
+        in: "query"
+        required: false
+        schema:
+          $ref: "#/components/schemas/ServiceRequestStatus"
+      responses:
+        "200":
+          description: "Total number of service requests matching the optional status"
+          content:
+            application/json:
+              schema:
+                type: "integer"
+                format: "int64"
+        "403":
+          description: "SERVICE_REQUEST_403_003"
   /my/provider/service-requests:
     get:
       tags:
@@ -463,10 +511,19 @@ components:
       properties:
         reason:
           type: "string"
+    PhoneNumber:
+      type: "object"
+      required:
+      - "phoneNumber"
+      properties:
+        phoneNumber:
+          type: "string"
+          minLength: 1
     ServiceRequestRegister:
       required:
       - "providerId"
       - "serviceTypeId"
+      - "phoneNumber"
       type: "object"
       properties:
         providerId:
@@ -475,6 +532,8 @@ components:
         serviceTypeId:
           type: "string"
           format: "uuid"
+        phoneNumber:
+          $ref: "#/components/schemas/PhoneNumber"
         title:
           type: "string"
         description:
@@ -522,6 +581,8 @@ components:
           type: "string"
         location:
           type: "string"
+        phoneNumber:
+          $ref: "#/components/schemas/PhoneNumber"
         createdAt:
           type: "string"
           format: "date-time"
@@ -539,6 +600,7 @@ components:
       - "ACCEPTED"
       - "REJECTED"
       - "CANCELLED"
+      - "COMPLETED"
     FollowUpAnswer:
       type: "string"
       enum:

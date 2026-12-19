@@ -3,6 +3,7 @@ package cm.klg.service_request.adapter.rest.inbound;
 import cm.klg.generated.service.request.adapter.rest.inbound.dto.FollowUpAnswerDTO;
 import cm.klg.generated.service.request.adapter.rest.inbound.dto.FollowUpAnswerRequestDTO;
 import cm.klg.generated.service.request.adapter.rest.inbound.dto.FollowUpStatusDTO;
+import cm.klg.generated.service.request.adapter.rest.inbound.dto.PhoneNumberDTO;
 import cm.klg.generated.service.request.adapter.rest.inbound.dto.ProviderReviewsDTO;
 import cm.klg.generated.service.request.adapter.rest.inbound.dto.ReviewConfirmationDTO;
 import cm.klg.generated.service.request.adapter.rest.inbound.dto.ReviewDTO;
@@ -19,6 +20,8 @@ import cm.klg.service_request.application.usecase.AcceptServiceRequestUseCase;
 import cm.klg.service_request.application.usecase.AnswerServiceRequestAgreementUseCase;
 import cm.klg.service_request.application.usecase.AnswerServiceRequestCompletionUseCase;
 import cm.klg.service_request.application.usecase.CancelServiceRequestUseCase;
+import cm.klg.service_request.application.usecase.CountMyServiceRequestsUseCase;
+import cm.klg.service_request.application.usecase.CountProviderServiceRequestsUseCase;
 import cm.klg.service_request.application.usecase.CreateServiceRequestUseCase;
 import cm.klg.service_request.application.usecase.GetMyServiceRequestsUseCase;
 import cm.klg.service_request.application.usecase.GetProviderServiceRequestsUseCase;
@@ -35,6 +38,7 @@ import cm.klg.service_request.domain.review.ReviewRating;
 import cm.klg.service_request.domain.service_provider.ServiceProviderId;
 import cm.klg.service_request.domain.service_request.FollowUpAnswer;
 import cm.klg.service_request.domain.service_request.FollowUpDateTime;
+import cm.klg.service_request.domain.service_request.PhoneNumber;
 import cm.klg.service_request.domain.service_request.ServiceRequest;
 import cm.klg.service_request.domain.service_request.ServiceRequestDescription;
 import cm.klg.service_request.domain.service_request.ServiceRequestFollowUp;
@@ -67,6 +71,7 @@ public interface RestMapper {
   @Mapping(target = "description", source = "serviceRequestRegisterDTO.description")
   @Mapping(target = "title", source = "serviceRequestRegisterDTO.title")
   @Mapping(target = "location", source = "serviceRequestRegisterDTO.location")
+  @Mapping(target = "phoneNumber", source = "serviceRequestRegisterDTO.phoneNumber")
   @Mapping(target = "serviceProviderId.value", source = "serviceRequestRegisterDTO.providerId")
   @Mapping(target = "serviceTypeId.value", source = "serviceRequestRegisterDTO.serviceTypeId")
   CreateServiceRequestUseCase.Command toCreateServiceRequestCommand(
@@ -84,6 +89,10 @@ public interface RestMapper {
     return ServiceRequestLocation.from(value);
   }
 
+  default @Nullable PhoneNumber toPhoneNumber(@Nullable PhoneNumberDTO value) {
+    return PhoneNumber.from(value == null ? null : value.getPhoneNumber());
+  }
+
   default @Nullable ServiceRequestStatus toServiceRequestStatus(
       @Nullable ServiceRequestStatusDTO status) {
     return status == null ? null : ServiceRequestStatus.valueOf(status.name());
@@ -95,10 +104,20 @@ public interface RestMapper {
         UserId.from(userId), toStatus(status), toPaginationFetchRequest(limit, page));
   }
 
+  default CountMyServiceRequestsUseCase.Command toCountMyServiceRequestsCommand(
+      @Nullable ServiceRequestStatusDTO status, UUID userId) {
+    return new CountMyServiceRequestsUseCase.Command(UserId.from(userId), toStatus(status));
+  }
+
   default GetProviderServiceRequestsUseCase.Command toGetProviderServiceRequestsCommand(
       Integer limit, @Nullable ServiceRequestStatusDTO status, Integer page, UUID userId) {
     return new GetProviderServiceRequestsUseCase.Command(
         UserId.from(userId), toStatus(status), toPaginationFetchRequest(limit, page));
+  }
+
+  default CountProviderServiceRequestsUseCase.Command toCountProviderServiceRequestsCommand(
+      @Nullable ServiceRequestStatusDTO status, UUID userId) {
+    return new CountProviderServiceRequestsUseCase.Command(UserId.from(userId), toStatus(status));
   }
 
   private static @Nullable ServiceRequestStatus toStatus(@Nullable ServiceRequestStatusDTO status) {
@@ -160,13 +179,29 @@ public interface RestMapper {
         .title(map(serviceRequest.getTitle()))
         .description(map(serviceRequest.getDescription()))
         .location(map(serviceRequest.getLocation()))
+        .phoneNumber(toPhoneNumberDTO(serviceRequest.getPhoneNumber()))
         .reason(map(serviceRequest.getReason()))
         .createdAt(serviceRequest.getCreatedAt().value())
         .updatedAt(serviceRequest.getUpdatedAt().value());
   }
 
+  default ServiceRequestDTO toServiceRequestDTO(
+      ServiceRequest serviceRequest, @Nullable PhoneNumber phoneNumber) {
+    return toServiceRequestDTO(serviceRequest).phoneNumber(toPhoneNumberDTO(phoneNumber));
+  }
+
+  default @Nullable PhoneNumberDTO toPhoneNumberDTO(@Nullable PhoneNumber phoneNumber) {
+    return phoneNumber == null || phoneNumber.value() == null
+        ? null
+        : new PhoneNumberDTO().phoneNumber(phoneNumber.value());
+  }
+
   default @Nullable String map(ServiceRequestTitle title) {
     return title == ServiceRequestTitle.NULL ? null : title.value();
+  }
+
+  default @Nullable String map(@Nullable PhoneNumber phoneNumber) {
+    return phoneNumber == null ? null : phoneNumber.value();
   }
 
   default @Nullable String map(ServiceRequestDescription description) {

@@ -4,5 +4,6 @@ public enum ServiceRequestStatus {
   PENDING,
   ACCEPTED,
   REJECTED,
-  CANCELLED
+  CANCELLED,
+  COMPLETED
 }
