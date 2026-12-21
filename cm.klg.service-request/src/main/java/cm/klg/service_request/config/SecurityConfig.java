@@ -76,6 +76,8 @@ public class SecurityConfig {
                         "/service-provider/{providerId:%s}/reviews/summary"
                             .formatted(REGEX_UUID_WITH_DELIMITER))
                     .permitAll()
+                    .requestMatchers(HttpMethod.GET, "/me/reviews/summary")
+                    .authenticated()
                     .requestMatchers(
                         HttpMethod.PUT,
                         "/reviews/{reviewId:%s}/moderation".formatted(REGEX_UUID_WITH_DELIMITER))
