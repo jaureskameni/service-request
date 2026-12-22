@@ -3,9 +3,8 @@ package cm.klg.service_request.application.usecase;
 import cm.klg.service_request.application.outbound.DomainEventPublisher;
 import cm.klg.service_request.application.outbound.ServiceProviderRepository;
 import cm.klg.service_request.application.outbound.ServiceRequestRepository;
+import cm.klg.service_request.domain.service_provider.ServiceProvider;
 import cm.klg.service_request.domain.service_provider.ServiceProviderId;
-import cm.klg.service_request.domain.service_provider.ServiceProviderNotFoundException;
-import cm.klg.service_request.domain.service_provider.UnauthorizedProviderException;
 import cm.klg.service_request.domain.service_request.ActiveServiceRequestAlreadyExistsException;
 import cm.klg.service_request.domain.service_request.PhoneNumber;
 import cm.klg.service_request.domain.service_request.ServiceRequest;
@@ -33,7 +32,8 @@ public class CreateServiceRequestUseCase {
       throw new ServiceRequestPhoneNumberRequiredException();
     }
     ServiceProviderId serviceProviderId = command.serviceProviderId();
-    ensureProviderIsApproved(serviceProviderId);
+    ensureProviderCanReceiveRequest(serviceProviderId, command.userId());
+    ensureRequesterDoesNotOfferRequestedService(command.userId(), command.serviceTypeId());
     if (serviceRequestRepository.existsActiveRequest(command.userId(), command.serviceTypeId())) {
       throw new ActiveServiceRequestAlreadyExistsException();
     }
@@ -48,13 +48,17 @@ public class CreateServiceRequestUseCase {
     return serviceRequest.getId();
   }
 
-  private void ensureProviderIsApproved(ServiceProviderId serviceProviderId) {
-    if (!serviceProviderRepository.existsById(serviceProviderId)) {
-      throw new ServiceProviderNotFoundException();
-    }
-    if (!serviceProviderRepository.isApprovedById(serviceProviderId)) {
-      throw new UnauthorizedProviderException();
-    }
+  private void ensureProviderCanReceiveRequest(ServiceProviderId providerId, UserId requesterId) {
+    ServiceProvider provider = serviceProviderRepository.load(providerId);
+    provider.ensureCanReceiveRequestFrom(requesterId);
+  }
+
+  private void ensureRequesterDoesNotOfferRequestedService(
+      UserId requesterId, ServiceTypeId requestedServiceTypeId) {
+    serviceProviderRepository
+        .loadApprovedByUserId(requesterId)
+        .ifPresent(
+            provider -> provider.ensureDoesNotRequestServiceTypeItOffers(requestedServiceTypeId));
   }
 
   public record Command(

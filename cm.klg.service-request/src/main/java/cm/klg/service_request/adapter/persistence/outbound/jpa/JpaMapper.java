@@ -100,6 +100,7 @@ public interface JpaMapper {
   @Mapping(target = "userId", source = "userId.value")
   @Mapping(target = "status", source = "status")
   @Mapping(target = "approvedAt", source = "approvedAt.value")
+  @Mapping(target = "serviceTypeIds", source = "serviceTypeIds")
   ServiceProviderJpa toJpa(ServiceProvider serviceProvider);
 
   @BeanMapping(ignoreByDefault = true)
@@ -107,6 +108,7 @@ public interface JpaMapper {
   @Mapping(target = "userId", source = "userId.value")
   @Mapping(target = "status", source = "status")
   @Mapping(target = "approvedAt", source = "approvedAt.value")
+  @Mapping(target = "serviceTypeIds", source = "serviceTypeIds")
   void fromServiceProvider(
       @MappingTarget ServiceProviderJpa serviceProviderJpa, ServiceProvider serviceProvider);
 
@@ -190,7 +192,22 @@ public interface JpaMapper {
         ServiceProviderId.from(jpa.getId()),
         UserId.from(jpa.getUserId()),
         ServiceProviderStatus.valueOf(jpa.getStatus()),
-        CreatedAt.from(jpa.getApprovedAt()));
+        CreatedAt.from(jpa.getApprovedAt()),
+        toServiceTypeIdsFromJpa(jpa.getServiceTypeIds()));
+  }
+
+  default java.util.Set<java.util.UUID> toServiceTypeIds(
+      java.util.Set<ServiceTypeId> serviceTypeIds) {
+    return serviceTypeIds.stream()
+        .map(ServiceTypeId::value)
+        .collect(java.util.stream.Collectors.toSet());
+  }
+
+  default java.util.Set<ServiceTypeId> toServiceTypeIdsFromJpa(
+      java.util.Set<java.util.UUID> serviceTypeIds) {
+    return serviceTypeIds.stream()
+        .map(ServiceTypeId::from)
+        .collect(java.util.stream.Collectors.toSet());
   }
 
   default ServiceRequest toReviewSummary(ServiceRequestJpa jpa) {

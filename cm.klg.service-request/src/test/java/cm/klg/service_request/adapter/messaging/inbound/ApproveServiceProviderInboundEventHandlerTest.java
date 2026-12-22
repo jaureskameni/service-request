@@ -50,7 +50,8 @@ class ApproveServiceProviderInboundEventHandlerTest {
         new ApproveServiceProviderUseCase.ApproveServiceProviderCommand(
             UserId.from(UUID.randomUUID()),
             new ServiceProviderId(UUID.randomUUID()),
-            CreatedAt.from(LocalDateTime.now()));
+            CreatedAt.from(LocalDateTime.now()),
+            java.util.Set.of());
 
     when(messagingInboundMapper.toApproveServiceProviderCommand(event)).thenReturn(command);
     when(inboxEventCommand.data()).thenReturn(event);

@@ -17,6 +17,8 @@
 		file="cm/klg/service_request/repository/liquibase/changelog/internal/v-5.xml" />
 	<include
 		file="cm/klg/service_request/repository/liquibase/changelog/internal/v-6.xml" />
+	<include
+		file="cm/klg/service_request/repository/liquibase/changelog/internal/v-7.xml" />
 
 	<include file="classpath:liquibase/emb/master.xml" />
 </databaseChangeLog>

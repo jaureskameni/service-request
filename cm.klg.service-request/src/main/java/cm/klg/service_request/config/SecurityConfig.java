@@ -78,9 +78,16 @@ public class SecurityConfig {
                     .permitAll()
                     .requestMatchers(HttpMethod.GET, "/me/reviews/summary")
                     .authenticated()
+                    .requestMatchers(HttpMethod.GET, "/me/reviews/count")
+                    .authenticated()
+                    .requestMatchers(
+                        HttpMethod.GET,
+                        "/service-provider/{providerId:%s}/reviews/count"
+                            .formatted(REGEX_UUID_WITH_DELIMITER))
+                    .permitAll()
                     .requestMatchers(
                         HttpMethod.PUT,
-                        "/reviews/{reviewId:%s}/moderation".formatted(REGEX_UUID_WITH_DELIMITER))
+                        "/reviews/{reviewId:%s}/hide".formatted(REGEX_UUID_WITH_DELIMITER))
                     .hasAuthority(Scopes.REVIEW_HIDE)
                     .requestMatchers(HttpMethod.GET, "/my/service-request")
                     .authenticated()

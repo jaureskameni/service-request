@@ -56,4 +56,11 @@ public interface ReviewSpringRepository extends JpaRepository<@NonNull ReviewJpa
       """)
   Optional<@NonNull ReviewRatingSummary> summarizePublishedReviews(
       @Param("providerId") UUID providerId);
+
+  @Query(
+      "SELECT COUNT(review.id) FROM ReviewJpa review "
+          + "WHERE review.providerId = :providerId AND review.status = 'PUBLISHED' "
+          + "AND (:rating IS NULL OR review.rating = :rating)")
+  long countPublishedReviewsByProvider(
+      @Param("providerId") UUID providerId, @Param("rating") Integer rating);
 }

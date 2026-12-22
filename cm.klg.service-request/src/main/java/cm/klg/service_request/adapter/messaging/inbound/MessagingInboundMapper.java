@@ -2,11 +2,15 @@ package cm.klg.service_request.adapter.messaging.inbound;
 
 import cm.klg.generated.uam.adapter.messaging.inbound.dto.UamUserCreatedEventDTO;
 import cm.klg.generated.uam.adapter.messaging.inbound.dto.UamUserUpdatedEventDTO;
+import cm.klg.service_request.application.usecase.AddServiceProviderServiceTypeUseCase;
 import cm.klg.service_request.application.usecase.ApproveServiceProviderUseCase;
 import cm.klg.service_request.application.usecase.BanServiceProviderUseCase;
 import cm.klg.service_request.application.usecase.CreateUserUseCase;
 import cm.klg.service_request.application.usecase.UnbanServiceProviderUseCase;
 import cm.klg.service_request.application.usecase.UpdateUserUseCase;
+import cm.klg.service_request.domain.service_request.ServiceTypeId;
+import java.util.Set;
+import java.util.stream.Collectors;
 import org.mapstruct.BeanMapping;
 import org.mapstruct.InjectionStrategy;
 import org.mapstruct.Mapper;
@@ -14,6 +18,8 @@ import org.mapstruct.Mapping;
 import org.mapstruct.ReportingPolicy;
 import org.openapitools.model.ServiceProviderServiceProviderApprovedEventDTO;
 import org.openapitools.model.ServiceProviderServiceProviderBannedEventDTO;
+import org.openapitools.model.ServiceProviderServiceProviderServiceAddedEventDTO;
+import org.openapitools.model.ServiceProviderServiceProviderServiceTypeDTO;
 import org.openapitools.model.ServiceProviderServiceProviderUnbannedEventDTO;
 
 @Mapper(
@@ -46,8 +52,31 @@ public interface MessagingInboundMapper {
   @Mapping(target = "userId.value", source = "userId")
   @Mapping(target = "serviceProviderId.value", source = "serviceProviderId")
   @Mapping(target = "approvedAt.value", source = "approvedAt")
+  @Mapping(
+      target = "activeServiceTypeIds",
+      expression = "java(activeServiceTypeIds(providerApprovedEventDTO))")
   ApproveServiceProviderUseCase.ApproveServiceProviderCommand toApproveServiceProviderCommand(
       ServiceProviderServiceProviderApprovedEventDTO providerApprovedEventDTO);
+
+  default Set<ServiceTypeId> activeServiceTypeIds(
+      ServiceProviderServiceProviderApprovedEventDTO event) {
+    if (event == null || event.getServiceTypes() == null) {
+      return Set.of();
+    }
+    return event.getServiceTypes().stream()
+        .filter(type -> Boolean.TRUE.equals(type.getIsActive()))
+        .map(ServiceProviderServiceProviderServiceTypeDTO::getServiceTypeId)
+        .filter(java.util.Objects::nonNull)
+        .map(ServiceTypeId::from)
+        .collect(Collectors.toSet());
+  }
+
+  @BeanMapping(ignoreByDefault = true)
+  @Mapping(target = "serviceProviderId.value", source = "serviceProviderId")
+  @Mapping(target = "serviceTypeId.value", source = "serviceTypeId")
+  @Mapping(target = "active", source = "isActive")
+  AddServiceProviderServiceTypeUseCase.Command toAddServiceProviderServiceTypeCommand(
+      ServiceProviderServiceProviderServiceAddedEventDTO event);
 
   @BeanMapping(ignoreByDefault = true)
   @Mapping(target = "serviceProviderId.value", source = "serviceProviderId")

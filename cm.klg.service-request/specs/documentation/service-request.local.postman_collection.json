@@ -84,7 +84,7 @@
               }
             ],
             "url": "{{baseUrl}}/service-request",
-            "description": "Crée une demande. phoneNumber est requis au format objet avec un champ phoneNumber. Le prestataire ciblé doit être approuvé; une demande active existe au plus par client et type de service.",
+            "description": "Crée une demande. phoneNumber est requis. Le prestataire ciblé doit être approuvé; le client ne peut pas demander à son propre compte ni demander un type de service qu'il propose lui-même. Une demande active existe au plus par client et type de service.",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -174,7 +174,7 @@
                 }
               ]
             },
-            "description": "Compte les demandes du client connecté. Le filtre status est optionnel; sans lui, tous les statuts sont comptés.",
+            "description": "Compte les demandes du client connecté. Le filtre status est optionnel; sans lui, tous les statuts sont comptés. Réponse: CountResponse avec le champ count.",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -336,7 +336,7 @@
                 }
               ]
             },
-            "description": "Compte les demandes reçues par le prestataire APPROVED connecté. Le filtre status est optionnel; sans lui, tous les statuts sont comptés.",
+            "description": "Compte les demandes reçues par le prestataire APPROVED connecté. Le filtre status est optionnel; sans lui, tous les statuts sont comptés. Réponse: CountResponse avec le champ count.",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -463,6 +463,38 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Réponse HTTP 200 attendue\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Compter mes avis publiés [GET /me/reviews/count]",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/me/reviews/count",
+            "description": "Compte les avis publiés du prestataire connecté. Ajoutez rating=1..5 pour filtrer une note précise. Le compte prestataire doit être APPROVED.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{providerToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Réponse HTTP 200 attendue\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"La réponse contient count\", function () { pm.expect(pm.response.json()).to.have.property('count'); });"
                 ]
               }
             }
@@ -682,6 +714,31 @@
               }
             }
           ]
+        },
+        {
+          "name": "Compter les avis publiés [GET /service-provider/{providerId}/reviews/count]",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/service-provider/{{providerId}}/reviews/count",
+            "description": "Compte les avis publiés du prestataire. Ajoutez rating=1..5 pour filtrer une note précise. Appel public sans token.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Réponse HTTP 200 attendue\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"La réponse contient count\", function () { pm.expect(pm.response.json()).to.have.property('count'); });"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -689,7 +746,7 @@
       "name": "Modération",
       "item": [
         {
-          "name": "Masquer un avis [PUT /reviews/{reviewId}/moderation]",
+          "name": "Masquer un avis [PUT /reviews/{reviewId}/hide]",
           "request": {
             "method": "PUT",
             "header": [
@@ -698,7 +755,7 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{baseUrl}}/reviews/{{reviewId}}/moderation",
+            "url": "{{baseUrl}}/reviews/{{reviewId}}/hide",
             "description": "Masque un avis. Le JWT de l'administrateur doit avoir le scope Keycloak review:hide; motif de 1 à 2000 caractères.",
             "auth": {
               "type": "bearer",

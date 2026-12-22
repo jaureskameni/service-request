@@ -12,6 +12,7 @@ import cm.klg.service_request.utils.PageData;
 import cm.klg.service_request.utils.PaginationFetchRequest;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.PageRequest;
 
 @RequiredArgsConstructor
@@ -66,5 +67,11 @@ public class ReviewJpaRepository implements ReviewRepository {
         .summarizePublishedReviews(providerId.value())
         .map(jpaMapper::toReviewSummary)
         .orElse(new ReviewSummary(0.0, 0, 0, 0, 0, 0, 0));
+  }
+
+  @Override
+  public long countPublishedByProvider(
+      @NonNull ServiceProviderId providerId, @Nullable Integer rating) {
+    return springRepository.countPublishedReviewsByProvider(providerId.value(), rating);
   }
 }

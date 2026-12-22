@@ -3,6 +3,7 @@ package cm.klg.service_request.domain.service_request;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import cm.klg.common.base.domain.CreatedAt;
+import cm.klg.service_request.domain.service_provider.ServiceProviderCannotRequestOwnServiceException;
 import cm.klg.service_request.domain.service_provider.ServiceProviderId;
 import cm.klg.service_request.domain.user.UserId;
 import java.time.Duration;
@@ -10,6 +11,20 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 class ServiceRequestDomainTest {
+
+  @Test
+  void shouldRejectInteractionsForAnExistingRequestOwnedByItsClient() {
+    UserId clientId = UserId.from(UUID.randomUUID());
+    ServiceRequest request =
+        ServiceRequest.of(
+            new ServiceRequestParties(
+                clientId, ServiceProviderId.generate(), ServiceTypeId.from(UUID.randomUUID())),
+            new ServiceRequestDetails(null, null, null));
+
+    org.junit.jupiter.api.Assertions.assertThrows(
+        ServiceProviderCannotRequestOwnServiceException.class,
+        () -> request.ensureProviderOwnerIsNotClient(clientId));
+  }
 
   @Test
   void shouldCreateValueObjectsWhenValuesAreProvided() {

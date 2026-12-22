@@ -19,6 +19,7 @@ components:
       - "SERVICE_PROVIDER_UNBANNED"
       - "SERVICE_PROVIDER_PROFILE_IMAGE_APPROVED"
       - "SERVICE_PROVIDER_PROFILE_IMAGE_REJECTED"
+      - "SERVICE_PROVIDER_SERVICE_ADDED"
     RejectionReason:
       type: "string"
       enum:
@@ -44,6 +45,40 @@ components:
           type: "string"
           format: "uuid"
         approvedAt:
+          type: "string"
+          format: "date-time"
+        serviceTypes:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/ServiceProviderServiceTypeDTO"
+    ServiceProviderServiceTypeDTO:
+      type: "object"
+      required:
+      - "serviceTypeId"
+      - "isActive"
+      properties:
+        serviceTypeId:
+          type: "string"
+          format: "uuid"
+        isActive:
+          type: "boolean"
+    ServiceProviderServiceAddedEventDTO:
+      type: "object"
+      required:
+      - "serviceProviderId"
+      - "serviceTypeId"
+      - "isActive"
+      - "addedAt"
+      properties:
+        serviceProviderId:
+          type: "string"
+          format: "uuid"
+        serviceTypeId:
+          type: "string"
+          format: "uuid"
+        isActive:
+          type: "boolean"
+        addedAt:
           type: "string"
           format: "date-time"
     ServiceProviderRejectedEventDTO:

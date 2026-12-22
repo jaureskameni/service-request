@@ -20,6 +20,10 @@ public enum ServiceRequestErrorCode implements ErrorCode {
       "SERVICE_REQUEST_403_004", "User Is Not Involved In Service Request Exception"),
   SERVICE_REQUEST_403_005(
       "SERVICE_REQUEST_403_005", "Provider Is Not Involved In Service Request Exception"),
+  SERVICE_REQUEST_403_006(
+      "SERVICE_REQUEST_403_006", "Service Provider Cannot Request Its Own Service"),
+  SERVICE_REQUEST_403_007(
+      "SERVICE_REQUEST_403_007", "Service Provider Cannot Request A Service It Offers"),
 
   // ERROR-404
   SERVICE_REQUEST_404_001("SERVICE_REQUEST_404_001", "User Not Found"),

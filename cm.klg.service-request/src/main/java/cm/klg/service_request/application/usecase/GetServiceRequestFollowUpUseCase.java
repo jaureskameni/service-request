@@ -26,17 +26,19 @@ public class GetServiceRequestFollowUpUseCase {
     ServiceRequestFollowUpActions actions =
         serviceRequest.availableActionsFor(
             command.userId(),
-            providerIdFor(command.userId()),
+            providerIdFor(serviceRequest, command.userId()),
             configurations.getFollowUpDelay(),
             reviewAlreadyExists);
     return new Response(serviceRequest, actions);
   }
 
-  private ServiceProviderId providerIdFor(UserId userId) {
-    return serviceProviderRepository
-        .loadApprovedByUserId(userId)
-        .map(ServiceProvider::getId)
-        .orElse(ServiceProviderId.NULL);
+  private ServiceProviderId providerIdFor(ServiceRequest serviceRequest, UserId userId) {
+    ServiceProvider provider =
+        serviceProviderRepository.load(serviceRequest.getServiceProviderId());
+    serviceRequest.ensureProviderOwnerIsNotClient(provider.getUserId());
+    return provider.isApproved() && provider.isOwnedBy(userId)
+        ? provider.getId()
+        : ServiceProviderId.NULL;
   }
 
   public record Command(ServiceRequestId serviceRequestId, UserId userId) {}

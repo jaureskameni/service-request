@@ -3,8 +3,10 @@ package cm.klg.service_request.application.usecase;
 import cm.klg.service_request.application.config.Configurations;
 import cm.klg.service_request.application.outbound.ServiceProviderRepository;
 import cm.klg.service_request.application.outbound.ServiceRequestRepository;
+import cm.klg.service_request.domain.service_provider.ServiceProvider;
 import cm.klg.service_request.domain.service_provider.ServiceProviderId;
 import cm.klg.service_request.domain.service_request.FollowUpAnswer;
+import cm.klg.service_request.domain.service_request.ServiceRequest;
 import cm.klg.service_request.domain.service_request.ServiceRequestId;
 import cm.klg.service_request.domain.user.UserId;
 import lombok.RequiredArgsConstructor;
@@ -19,17 +21,19 @@ public class AnswerServiceRequestCompletionUseCase {
     var serviceRequest = serviceRequestRepository.load(command.serviceRequestId());
     serviceRequest.answerCompletion(
         command.userId(),
-        providerIdFor(command.userId()),
+        providerIdFor(serviceRequest, command.userId()),
         command.completionAnswer(),
         configurations.getFollowUpDelay());
     serviceRequestRepository.update(serviceRequest);
   }
 
-  private ServiceProviderId providerIdFor(UserId userId) {
-    return serviceProviderRepository
-        .loadApprovedByUserId(userId)
-        .map(provider -> provider.getId())
-        .orElse(ServiceProviderId.NULL);
+  private ServiceProviderId providerIdFor(ServiceRequest serviceRequest, UserId userId) {
+    ServiceProvider provider =
+        serviceProviderRepository.load(serviceRequest.getServiceProviderId());
+    serviceRequest.ensureProviderOwnerIsNotClient(provider.getUserId());
+    return provider.isApproved() && provider.isOwnedBy(userId)
+        ? provider.getId()
+        : ServiceProviderId.NULL;
   }
 
   public record Command(

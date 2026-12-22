@@ -12,7 +12,9 @@ import cm.klg.service_request.application.outbound.ServiceProviderRepository;
 import cm.klg.service_request.application.outbound.ServiceRequestRepository;
 import cm.klg.service_request.domain.event.ServiceRequestAcceptedEvent;
 import cm.klg.service_request.domain.service_provider.ServiceProvider;
+import cm.klg.service_request.domain.service_provider.ServiceProviderCannotRequestOwnServiceException;
 import cm.klg.service_request.domain.service_provider.ServiceProviderId;
+import cm.klg.service_request.domain.service_provider.ServiceProviderStatus;
 import cm.klg.service_request.domain.service_provider.UnauthorizedProviderException;
 import cm.klg.service_request.domain.service_request.ServiceRequest;
 import cm.klg.service_request.domain.service_request.ServiceRequestId;
@@ -70,6 +72,34 @@ class AcceptServiceRequestUseCaseTest {
         .isInstanceOf(UnauthorizedProviderException.class);
 
     verify(serviceRequestRepository, never()).load(requestId);
+    verify(domainEventPublisher, never()).publishServiceRequestAcceptedEvent(any());
+  }
+
+  @Test
+  void shouldRejectAcceptingAnExistingSelfRequest() {
+    var userId = UserId.from(UUID.randomUUID());
+    var providerId = ServiceProviderId.generate();
+    var provider =
+        ServiceProvider.reconstitute(providerId, userId, ServiceProviderStatus.APPROVED, null);
+    var requestId = ServiceRequestId.generate();
+    var serviceRequest =
+        cm.klg.service_request.domain.service_request.ServiceRequest.of(
+            new cm.klg.service_request.domain.service_request.ServiceRequestParties(
+                userId,
+                providerId,
+                cm.klg.service_request.domain.service_request.ServiceTypeId.from(
+                    UUID.randomUUID())),
+            new cm.klg.service_request.domain.service_request.ServiceRequestDetails(
+                null, null, null));
+    when(serviceProviderRepository.loadApprovedByUserId(userId)).thenReturn(Optional.of(provider));
+    when(serviceRequestRepository.load(requestId)).thenReturn(serviceRequest);
+
+    assertThatThrownBy(
+            () ->
+                objectUnderTest.execute(new AcceptServiceRequestUseCase.Command(userId, requestId)))
+        .isInstanceOf(ServiceProviderCannotRequestOwnServiceException.class);
+
+    verify(serviceRequestRepository, never()).update(serviceRequest);
     verify(domainEventPublisher, never()).publishServiceRequestAcceptedEvent(any());
   }
 }
