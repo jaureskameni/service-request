@@ -16,6 +16,9 @@
 - L'API propose les listes et résumés publics des avis, le résumé du prestataire connecté, et le masquage modérateur
   protégé par le scope `review:hide`.
 - Les comptages de demandes client et prestataire ont chacun leur route et acceptent un filtre `status` facultatif.
+- Les comptages d'avis personnels et publics utilisent respectivement `GET /me/reviews/count` et
+  `GET /service-provider/{providerId}/reviews/count`; `rating` est un filtre facultatif et les deux routes renvoient
+  `CountResponse`.
 
 ## Résumé
 

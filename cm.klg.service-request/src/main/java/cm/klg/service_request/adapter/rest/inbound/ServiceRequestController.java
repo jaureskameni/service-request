@@ -5,10 +5,8 @@ import static org.springframework.http.HttpStatus.OK;
 
 import cm.klg.common.base.adapter.inbound.rest.WithAuthenticationSupport;
 import cm.klg.common.base.transaction.UseCaseExecutor;
-import cm.klg.generated.service.request.adapter.rest.inbound.api.ReviewApi;
-import cm.klg.generated.service.request.adapter.rest.inbound.api.ReviewModerationApi;
 import cm.klg.generated.service.request.adapter.rest.inbound.api.ServiceRequestApi;
-import cm.klg.generated.service.request.adapter.rest.inbound.api.ServiceRequestFollowUpApi;
+import cm.klg.generated.service.request.adapter.rest.inbound.dto.CountResponseDTO;
 import cm.klg.generated.service.request.adapter.rest.inbound.dto.CreationResponseDTO;
 import cm.klg.generated.service.request.adapter.rest.inbound.dto.FollowUpAnswerRequestDTO;
 import cm.klg.generated.service.request.adapter.rest.inbound.dto.ProviderReviewsDTO;
@@ -25,8 +23,10 @@ import cm.klg.service_request.application.usecase.AcceptServiceRequestUseCase;
 import cm.klg.service_request.application.usecase.AnswerServiceRequestAgreementUseCase;
 import cm.klg.service_request.application.usecase.AnswerServiceRequestCompletionUseCase;
 import cm.klg.service_request.application.usecase.CancelServiceRequestUseCase;
+import cm.klg.service_request.application.usecase.CountMyPublishedReviewsUseCase;
 import cm.klg.service_request.application.usecase.CountMyServiceRequestsUseCase;
 import cm.klg.service_request.application.usecase.CountProviderServiceRequestsUseCase;
+import cm.klg.service_request.application.usecase.CountPublishedProviderReviewsUseCase;
 import cm.klg.service_request.application.usecase.CreateServiceRequestUseCase;
 import cm.klg.service_request.application.usecase.GetMyProviderReviewSummaryUseCase;
 import cm.klg.service_request.application.usecase.GetMyServiceRequestsUseCase;
@@ -48,12 +48,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequiredArgsConstructor
-public class ServiceRequestController
-    implements ServiceRequestApi,
-        ServiceRequestFollowUpApi,
-        ReviewApi,
-        ReviewModerationApi,
-        WithAuthenticationSupport {
+public class ServiceRequestController implements ServiceRequestApi, WithAuthenticationSupport {
   private final UseCaseExecutor useCaseExecutor;
   private final RestMapper restMapper;
   private final CreateServiceRequestUseCase createServiceRequestUseCase;
@@ -61,6 +56,8 @@ public class ServiceRequestController
   private final GetProviderServiceRequestsUseCase getProviderServiceRequestsUseCase;
   private final CountMyServiceRequestsUseCase countMyServiceRequestsUseCase;
   private final CountProviderServiceRequestsUseCase countProviderServiceRequestsUseCase;
+  private final CountMyPublishedReviewsUseCase countMyPublishedReviewsUseCase;
+  private final CountPublishedProviderReviewsUseCase countPublishedProviderReviewsUseCase;
   private final GetServiceRequestByIdUseCase getServiceRequestByIdUseCase;
   private final AcceptServiceRequestUseCase acceptServiceRequestUseCase;
   private final RejectServiceRequestUseCase rejectServiceRequestUseCase;
@@ -112,6 +109,25 @@ public class ServiceRequestController
         useCaseExecutor.executeQuery(
             () -> getMyProviderReviewSummaryUseCase.execute(UserId.from(getCurrentUserId())));
     return ResponseEntity.ok(restMapper.toReviewSummaryDTO(summary));
+  }
+
+  @Override
+  public ResponseEntity<CountResponseDTO> countMyPublishedReviews(Integer rating) {
+    long count =
+        useCaseExecutor.executeQuery(
+            () -> countMyPublishedReviewsUseCase.execute(UserId.from(getCurrentUserId()), rating));
+    return ResponseEntity.ok(new CountResponseDTO().count(count));
+  }
+
+  @Override
+  public ResponseEntity<CountResponseDTO> countPublishedProviderReviews(
+      UUID providerId, Integer rating) {
+    long count =
+        useCaseExecutor.executeQuery(
+            () ->
+                countPublishedProviderReviewsUseCase.execute(
+                    ServiceProviderId.from(providerId), rating));
+    return ResponseEntity.ok(new CountResponseDTO().count(count));
   }
 
   @Override
@@ -224,13 +240,13 @@ public class ServiceRequestController
   }
 
   @Override
-  public ResponseEntity<Long> countMyServiceRequests(ServiceRequestStatusDTO status) {
+  public ResponseEntity<CountResponseDTO> countMyServiceRequests(ServiceRequestStatusDTO status) {
     var count =
         useCaseExecutor.executeQuery(
             () ->
                 countMyServiceRequestsUseCase.execute(
                     restMapper.toCountMyServiceRequestsCommand(status, getCurrentUserId())));
-    return ResponseEntity.ok(count);
+    return ResponseEntity.ok(new CountResponseDTO().count(count));
   }
 
   @Override
@@ -246,13 +262,14 @@ public class ServiceRequestController
   }
 
   @Override
-  public ResponseEntity<Long> countProviderServiceRequests(ServiceRequestStatusDTO status) {
+  public ResponseEntity<CountResponseDTO> countProviderServiceRequests(
+      ServiceRequestStatusDTO status) {
     var count =
         useCaseExecutor.executeQuery(
             () ->
                 countProviderServiceRequestsUseCase.execute(
                     restMapper.toCountProviderServiceRequestsCommand(status, getCurrentUserId())));
-    return ResponseEntity.ok(count);
+    return ResponseEntity.ok(new CountResponseDTO().count(count));
   }
 
   private UUID getCurrentUserId() {

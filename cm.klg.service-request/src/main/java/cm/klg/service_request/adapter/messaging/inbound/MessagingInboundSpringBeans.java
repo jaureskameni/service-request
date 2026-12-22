@@ -1,5 +1,6 @@
 package cm.klg.service_request.adapter.messaging.inbound;
 
+import cm.klg.service_request.application.usecase.AddServiceProviderServiceTypeUseCase;
 import cm.klg.service_request.application.usecase.ApproveServiceProviderUseCase;
 import cm.klg.service_request.application.usecase.BanServiceProviderUseCase;
 import cm.klg.service_request.application.usecase.CreateUserUseCase;
@@ -36,6 +37,13 @@ public class MessagingInboundSpringBeans {
       MessagingInboundMapper messagingInboundMapper) {
     return new ApproveServiceProviderInboundEventHandler(
         approveServiceProviderUseCase, messagingInboundMapper);
+  }
+
+  @Bean
+  public AddServiceProviderServiceTypeInboundEventHandler
+      addServiceProviderServiceTypeInboundEventHandler(
+          AddServiceProviderServiceTypeUseCase useCase, MessagingInboundMapper mapper) {
+    return new AddServiceProviderServiceTypeInboundEventHandler(useCase, mapper);
   }
 
   @Bean

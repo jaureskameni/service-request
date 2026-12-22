@@ -10,13 +10,16 @@ import cm.klg.service_request.application.outbound.ServiceProviderRepository;
 import cm.klg.service_request.application.outbound.ServiceRequestRepository;
 import cm.klg.service_request.application.outbound.UserRepository;
 import cm.klg.service_request.application.usecase.AcceptServiceRequestUseCase;
+import cm.klg.service_request.application.usecase.AddServiceProviderServiceTypeUseCase;
 import cm.klg.service_request.application.usecase.AnswerServiceRequestAgreementUseCase;
 import cm.klg.service_request.application.usecase.AnswerServiceRequestCompletionUseCase;
 import cm.klg.service_request.application.usecase.ApproveServiceProviderUseCase;
 import cm.klg.service_request.application.usecase.BanServiceProviderUseCase;
 import cm.klg.service_request.application.usecase.CancelServiceRequestUseCase;
+import cm.klg.service_request.application.usecase.CountMyPublishedReviewsUseCase;
 import cm.klg.service_request.application.usecase.CountMyServiceRequestsUseCase;
 import cm.klg.service_request.application.usecase.CountProviderServiceRequestsUseCase;
+import cm.klg.service_request.application.usecase.CountPublishedProviderReviewsUseCase;
 import cm.klg.service_request.application.usecase.CreateServiceRequestUseCase;
 import cm.klg.service_request.application.usecase.CreateUserUseCase;
 import cm.klg.service_request.application.usecase.DeleteUserUseCase;
@@ -51,6 +54,18 @@ public class ServiceRequestBeans implements TransactionBeansProvider {
       ServiceRequestRepository serviceRequestRepository) {
     return new CountProviderServiceRequestsUseCase(
         serviceProviderRepository, serviceRequestRepository);
+  }
+
+  @Bean
+  public CountMyPublishedReviewsUseCase countMyPublishedReviewsUseCase(
+      ReviewRepository reviewRepository, ServiceProviderRepository serviceProviderRepository) {
+    return new CountMyPublishedReviewsUseCase(reviewRepository, serviceProviderRepository);
+  }
+
+  @Bean
+  public CountPublishedProviderReviewsUseCase countPublishedProviderReviewsUseCase(
+      ReviewRepository reviewRepository, ServiceProviderRepository serviceProviderRepository) {
+    return new CountPublishedProviderReviewsUseCase(reviewRepository, serviceProviderRepository);
   }
 
   @Bean
@@ -160,8 +175,11 @@ public class ServiceRequestBeans implements TransactionBeansProvider {
 
   @Bean
   public PublishServiceRequestReviewUseCase publishServiceRequestReviewUseCase(
-      ServiceRequestRepository serviceRequestRepository, ReviewRepository reviewRepository) {
-    return new PublishServiceRequestReviewUseCase(serviceRequestRepository, reviewRepository);
+      ServiceRequestRepository serviceRequestRepository,
+      ServiceProviderRepository serviceProviderRepository,
+      ReviewRepository reviewRepository) {
+    return new PublishServiceRequestReviewUseCase(
+        serviceRequestRepository, serviceProviderRepository, reviewRepository);
   }
 
   @Bean
@@ -208,5 +226,11 @@ public class ServiceRequestBeans implements TransactionBeansProvider {
   public ApproveServiceProviderUseCase approveServiceProviderUseCase(
       UserRepository userRepository, ServiceProviderRepository serviceProviderRepository) {
     return new ApproveServiceProviderUseCase(userRepository, serviceProviderRepository);
+  }
+
+  @Bean
+  public AddServiceProviderServiceTypeUseCase addServiceProviderServiceTypeUseCase(
+      ServiceProviderRepository serviceProviderRepository) {
+    return new AddServiceProviderServiceTypeUseCase(serviceProviderRepository);
   }
 }

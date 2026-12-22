@@ -13,6 +13,8 @@ import cm.klg.service_request.domain.review.InvalidReviewModerationException;
 import cm.klg.service_request.domain.review.ReviewAlreadyExistsException;
 import cm.klg.service_request.domain.review.ReviewNotEligibleException;
 import cm.klg.service_request.domain.review.ReviewNotFoundException;
+import cm.klg.service_request.domain.service_provider.ServiceProviderCannotRequestOwnServiceException;
+import cm.klg.service_request.domain.service_provider.ServiceProviderCannotRequestServiceItOffersException;
 import cm.klg.service_request.domain.service_provider.ServiceProviderNotFoundException;
 import cm.klg.service_request.domain.service_provider.UnauthorizedProviderException;
 import cm.klg.service_request.domain.service_request.ActiveServiceRequestAlreadyExistsException;
@@ -43,7 +45,9 @@ public record DefaultDomainToHttpExceptionTranslator() implements DomainToHttpEx
           RequestDoesNotBelongToUserException _,
           ProviderIsNotInvolvedException _,
           UserIsNotInvolvedException _,
-          UnauthorizedProviderException _ ->
+          UnauthorizedProviderException _,
+          ServiceProviderCannotRequestOwnServiceException _,
+          ServiceProviderCannotRequestServiceItOffersException _ ->
           new ForbiddenException(message);
       case UserNotFoundException _,
           ServiceProviderNotFoundException _,

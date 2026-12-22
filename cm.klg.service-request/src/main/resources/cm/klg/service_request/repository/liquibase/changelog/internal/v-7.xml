@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+	xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.9.xsd">
+
+	<changeSet id="SR-31:1" author="kameni.nguematcha">
+		<createTable tableName="t_service_provider_service_type">
+			<column name="c_service_provider_id" type="uuid">
+				<constraints nullable="false" />
+			</column>
+			<column name="c_service_type_id" type="uuid">
+				<constraints nullable="false" />
+			</column>
+		</createTable>
+		<addPrimaryKey
+			tableName="t_service_provider_service_type"
+			columnNames="c_service_provider_id,c_service_type_id"
+			constraintName="pk_service_provider_service_type" />
+		<addForeignKeyConstraint
+			baseTableName="t_service_provider_service_type"
+			baseColumnNames="c_service_provider_id"
+			constraintName="fk_provider_service_type_provider"
+			referencedTableName="t_service_provider" referencedColumnNames="c_id"
+			onDelete="CASCADE" />
+	</changeSet>
+</databaseChangeLog>

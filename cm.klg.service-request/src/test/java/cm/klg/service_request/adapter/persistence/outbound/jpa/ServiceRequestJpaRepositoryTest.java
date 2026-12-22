@@ -3,6 +3,7 @@ package cm.klg.service_request.adapter.persistence.outbound.jpa;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -41,6 +42,29 @@ class ServiceRequestJpaRepositoryTest {
     repository.insert(serviceRequest);
 
     verify(springRepository).save(serviceRequestJpa);
+  }
+
+  @Test
+  void shouldLockClientRowBeforeCheckingForActiveRequest() {
+    UserId userId = UserId.from(UUID.randomUUID());
+    var serviceTypeId =
+        cm.klg.service_request.domain.service_request.ServiceTypeId.from(UUID.randomUUID());
+    when(springRepository.existsByClientIdAndServiceTypeIdAndStatusIn(
+            userId.value(),
+            serviceTypeId.value(),
+            List.of(ServiceRequestStatus.PENDING.name(), ServiceRequestStatus.ACCEPTED.name())))
+        .thenReturn(false);
+
+    repository.existsActiveRequest(userId, serviceTypeId);
+
+    var calls = inOrder(springRepository);
+    calls.verify(springRepository).lockClientForRequestCreation(userId.value().toString());
+    calls
+        .verify(springRepository)
+        .existsByClientIdAndServiceTypeIdAndStatusIn(
+            userId.value(),
+            serviceTypeId.value(),
+            List.of(ServiceRequestStatus.PENDING.name(), ServiceRequestStatus.ACCEPTED.name()));
   }
 
   @Test

@@ -23,6 +23,7 @@ public class RejectServiceRequestUseCase {
             .orElseThrow(UnauthorizedProviderException::new);
 
     ServiceRequest serviceRequest = serviceRequestRepository.load(command.serviceRequestId());
+    serviceRequest.ensureProviderOwnerIsNotClient(serviceProvider.getUserId());
 
     var event = serviceRequest.reject(serviceProvider.getId(), command.reason());
 

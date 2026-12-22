@@ -3,9 +3,11 @@ package cm.klg.service_request.adapter.rest.inbound;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import cm.klg.common.base.exception.BadRequestException;
+import cm.klg.common.base.exception.ForbiddenException;
 import cm.klg.common.base.exception.InternalException;
 import cm.klg.common.base.exception.ResourceNotFoundException;
 import cm.klg.service_request.domain.common.InvalidPaginationDataException;
+import cm.klg.service_request.domain.service_provider.ServiceProviderCannotRequestOwnServiceException;
 import cm.klg.service_request.domain.service_provider.ServiceProviderNotFoundException;
 import cm.klg.service_request.domain.service_request.ServiceRequestPhoneNumberRequiredException;
 import cm.klg.service_request.domain.user.UserNotFoundException;
@@ -42,6 +44,13 @@ class DefaultDomainToHttpExceptionTranslatorTest {
     assertThat(translator.translate(new ServiceProviderNotFoundException()))
         .isInstanceOf(ResourceNotFoundException.class)
         .hasMessage("SERVICE_REQUEST_404_002");
+  }
+
+  @Test
+  void shouldTranslateServiceProviderRequestingOwnServiceToForbidden() {
+    assertThat(translator.translate(new ServiceProviderCannotRequestOwnServiceException()))
+        .isInstanceOf(ForbiddenException.class)
+        .hasMessage("SERVICE_REQUEST_403_006");
   }
 
   @Test

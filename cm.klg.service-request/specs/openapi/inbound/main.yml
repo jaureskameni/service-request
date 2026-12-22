@@ -29,9 +29,11 @@ paths:
         "400":
           description: "SERVICE_REQUEST_400_004"
         "403":
-          description: "SERVICE_REQUEST_403_003"
+          description: "SERVICE_REQUEST_403_003, SERVICE_REQUEST_403_006, SERVICE_REQUEST_403_007"
         "404":
           description: "SERVICE_REQUEST_404_002"
+        "409":
+          description: "SERVICE_REQUEST_409_006"
   /service-request/{serviceRequestId}:
     get:
       tags:
@@ -85,7 +87,7 @@ paths:
   /service-request/{serviceRequestId}/follow-up:
     get:
       tags:
-      - "ServiceRequestFollowUp"
+      - "ServiceRequest"
       summary: "Get the follow-up for a service request"
       operationId: "getServiceRequestFollowUp"
       security:
@@ -113,7 +115,7 @@ paths:
   /service-request/{serviceRequestId}/follow-up/agreement:
     put:
       tags:
-      - "ServiceRequestFollowUp"
+      - "ServiceRequest"
       summary: "Submit the caller's agreement response"
       operationId: "answerServiceRequestAgreement"
       security:
@@ -143,7 +145,7 @@ paths:
   /service-request/{serviceRequestId}/follow-up/service-completion:
     put:
       tags:
-      - "ServiceRequestFollowUp"
+      - "ServiceRequest"
       summary: "Declare whether the agreed service was completed"
       description: "Declare whether the agreed service was completed"
       operationId: "answerServiceRequestCompletion"
@@ -174,7 +176,7 @@ paths:
   /service-request/{serviceRequestId}/review:
     post:
       tags:
-      - "Review"
+      - "ServiceRequest"
       summary: "Publish a review for a service request"
       operationId: "publishServiceRequestReview"
       security:
@@ -206,7 +208,7 @@ paths:
   /service-provider/{providerId}/reviews:
     get:
       tags:
-      - "Review"
+      - "ServiceRequest"
       summary: "List public reviews for a provider"
       operationId: "getProviderReviews"
       parameters:
@@ -246,7 +248,7 @@ paths:
   /service-provider/{providerId}/reviews/summary:
     get:
       tags:
-      - "Review"
+      - "ServiceRequest"
       summary: "Get public review statistics for a provider"
       operationId: "getProviderReviewSummary"
       parameters:
@@ -268,7 +270,7 @@ paths:
   /me/reviews/summary:
     get:
       tags:
-      - "Review"
+      - "ServiceRequest"
       summary: "Get the authenticated provider's public review statistics"
       operationId: "getMyReviewSummary"
       security:
@@ -282,10 +284,70 @@ paths:
                 $ref: "#/components/schemas/ReviewSummary"
         "404":
           description: "SERVICE_REQUEST_404_002"
-  /reviews/{reviewId}/moderation:
+  /me/reviews/count:
+    get:
+      tags:
+      - "ServiceRequest"
+      summary: "Count My Published Reviews"
+      description: "Count published reviews for the authenticated provider, optionally\
+        \ filtered by rating."
+      operationId: "countMyPublishedReviews"
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: "rating"
+        in: "query"
+        required: false
+        description: "Optional rating filter from 1 to 5."
+        schema:
+          type: "integer"
+          minimum: 1
+          maximum: 5
+      responses:
+        "200":
+          description: "Count of published reviews matching the optional rating."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CountResponse"
+        "404":
+          description: "SERVICE_REQUEST_404_002"
+  /service-provider/{providerId}/reviews/count:
+    get:
+      tags:
+      - "ServiceRequest"
+      summary: "Count Published Reviews For A Provider"
+      description: "Count published reviews for the specified provider, optionally\
+        \ filtered by rating."
+      operationId: "countPublishedProviderReviews"
+      parameters:
+      - name: "providerId"
+        in: "path"
+        required: true
+        schema:
+          type: "string"
+          format: "uuid"
+      - name: "rating"
+        in: "query"
+        required: false
+        description: "Optional rating filter from 1 to 5."
+        schema:
+          type: "integer"
+          minimum: 1
+          maximum: 5
+      responses:
+        "200":
+          description: "Count of published reviews matching the optional rating."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CountResponse"
+        "404":
+          description: "SERVICE_REQUEST_404_002"
+  /reviews/{reviewId}/hide:
     put:
       tags:
-      - "ReviewModeration"
+      - "ServiceRequest"
       summary: "Hide a review with a moderation reason"
       operationId: "hideReview"
       description: "Requires the review:hide scope, assigned to administrators."
@@ -427,8 +489,7 @@ paths:
           content:
             application/json:
               schema:
-                type: "integer"
-                format: "int64"
+                $ref: "#/components/schemas/CountResponse"
   /my/provider/service-requests/count:
     get:
       tags:
@@ -449,8 +510,7 @@ paths:
           content:
             application/json:
               schema:
-                type: "integer"
-                format: "int64"
+                $ref: "#/components/schemas/CountResponse"
         "403":
           description: "SERVICE_REQUEST_403_003"
   /my/provider/service-requests:
@@ -601,6 +661,14 @@ components:
       - "REJECTED"
       - "CANCELLED"
       - "COMPLETED"
+    CountResponse:
+      type: "object"
+      required:
+      - "count"
+      properties:
+        count:
+          type: "integer"
+          format: "int64"
     FollowUpAnswer:
       type: "string"
       enum:

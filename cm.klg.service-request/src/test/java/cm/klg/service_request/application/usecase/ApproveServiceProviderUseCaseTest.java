@@ -11,6 +11,7 @@ import cm.klg.service_request.domain.service_provider.ServiceProviderId;
 import cm.klg.service_request.domain.service_provider.ServiceProviderStatus;
 import cm.klg.service_request.domain.user.UserId;
 import java.time.LocalDateTime;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -33,7 +34,7 @@ class ApproveServiceProviderUseCaseTest {
     CreatedAt approvedAt = CreatedAt.from(LocalDateTime.now());
     var command =
         new ApproveServiceProviderUseCase.ApproveServiceProviderCommand(
-            userId, serviceProviderId, approvedAt);
+            userId, serviceProviderId, approvedAt, Set.of());
 
     ServiceProvider serviceProvider =
         ServiceProvider.reconstitute(
@@ -62,7 +63,7 @@ class ApproveServiceProviderUseCaseTest {
     CreatedAt approvedAt = CreatedAt.from(LocalDateTime.now());
     var command =
         new ApproveServiceProviderUseCase.ApproveServiceProviderCommand(
-            userId, serviceProviderId, approvedAt);
+            userId, serviceProviderId, approvedAt, Set.of());
 
     when(serviceProviderRepository.existsById(serviceProviderId)).thenReturn(false);
 

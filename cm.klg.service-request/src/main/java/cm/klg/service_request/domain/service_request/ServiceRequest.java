@@ -10,6 +10,7 @@ import cm.klg.service_request.domain.review.Review;
 import cm.klg.service_request.domain.review.ReviewComment;
 import cm.klg.service_request.domain.review.ReviewNotEligibleException;
 import cm.klg.service_request.domain.review.ReviewRating;
+import cm.klg.service_request.domain.service_provider.ServiceProviderCannotRequestOwnServiceException;
 import cm.klg.service_request.domain.service_provider.ServiceProviderId;
 import cm.klg.service_request.domain.user.UserId;
 import java.time.Duration;
@@ -93,6 +94,12 @@ public class ServiceRequest {
 
   public boolean isAssignedTo(ServiceProviderId providerId) {
     return serviceProviderId.equals(providerId);
+  }
+
+  public void ensureProviderOwnerIsNotClient(UserId providerOwnerId) {
+    if (clientId.equals(providerOwnerId)) {
+      throw new ServiceProviderCannotRequestOwnServiceException();
+    }
   }
 
   public boolean canProviderAccessPhoneNumber(ServiceProviderId providerId) {

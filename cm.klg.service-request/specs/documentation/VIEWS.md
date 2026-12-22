@@ -30,9 +30,11 @@ courant.
   `count`.
 - Le DTO REST nomme l'identifiant du prestataire `providerId`, tandis que la projection applicative le nomme
   `serviceProviderId`.
-- `GET /my/service-request/count` compte les demandes créées par l'utilisateur connecté; `GET
-  /my/provider/service-requests/count` compte celles assignées au prestataire connecté. Les deux routes acceptent le
-  filtre optionnel `status`; lorsqu'il est absent, le comptage porte sur tous les statuts.
+- `GET /my/service-request/count` et `GET /my/provider/service-requests/count` renvoient chacun un `CountResponse`
+  (`{"count": <nombre>}`). Ils acceptent le filtre optionnel `status`; sans filtre, ils comptent toutes les demandes
+  créées par le client ou reçues par le prestataire connecté.
+- `GET /me/reviews/count` et `GET /service-provider/{providerId}/reviews/count` renvoient également un `CountResponse`.
+  Le filtre `rating` (1 à 5) est optionnel; sans filtre, ils comptent tous les avis publiés du prestataire.
 - Le détail REST `ServiceRequest` expose aussi `phoneNumber` selon les règles d'accès : il n'est renvoyé au prestataire
   qu'après acceptation et n'est pas renvoyé au client dans cette réponse. Ce champ ne fait pas partie de la projection
   `ServiceRequestView1` utilisée pour les listes.

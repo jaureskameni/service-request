@@ -22,6 +22,7 @@ public class AcceptServiceRequestUseCase {
             .orElseThrow(UnauthorizedProviderException::new);
 
     ServiceRequest serviceRequest = serviceRequestRepository.load(command.serviceRequestId());
+    serviceRequest.ensureProviderOwnerIsNotClient(serviceProvider.getUserId());
 
     var event = serviceRequest.accept(serviceProvider.getId());
 

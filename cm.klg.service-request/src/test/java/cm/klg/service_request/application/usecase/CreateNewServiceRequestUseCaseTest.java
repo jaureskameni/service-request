@@ -10,8 +10,13 @@ import static org.mockito.Mockito.when;
 
 import cm.klg.service_request.application.outbound.ServiceProviderRepository;
 import cm.klg.service_request.application.outbound.ServiceRequestRepository;
+import cm.klg.service_request.domain.service_provider.ServiceProvider;
+import cm.klg.service_request.domain.service_provider.ServiceProviderCannotRequestOwnServiceException;
+import cm.klg.service_request.domain.service_provider.ServiceProviderCannotRequestServiceItOffersException;
 import cm.klg.service_request.domain.service_provider.ServiceProviderId;
 import cm.klg.service_request.domain.service_provider.ServiceProviderNotFoundException;
+import cm.klg.service_request.domain.service_provider.ServiceProviderStatus;
+import cm.klg.service_request.domain.service_provider.UnauthorizedProviderException;
 import cm.klg.service_request.domain.service_request.ActiveServiceRequestAlreadyExistsException;
 import cm.klg.service_request.domain.service_request.PhoneNumber;
 import cm.klg.service_request.domain.service_request.ServiceRequest;
@@ -22,6 +27,7 @@ import cm.klg.service_request.domain.service_request.ServiceRequestStatus;
 import cm.klg.service_request.domain.service_request.ServiceRequestTitle;
 import cm.klg.service_request.domain.service_request.ServiceTypeId;
 import cm.klg.service_request.domain.user.UserId;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -55,8 +61,10 @@ class CreateServiceRequestUseCaseTest {
             ServiceRequestDescription.from("description"),
             ServiceRequestLocation.from("location"),
             PhoneNumber.from("699999999"));
-    when(serviceProviderRepository.existsById(providerId)).thenReturn(true);
-    when(serviceProviderRepository.isApprovedById(providerId)).thenReturn(true);
+    when(serviceProviderRepository.load(providerId))
+        .thenReturn(
+            ServiceProvider.reconstitute(
+                providerId, UserId.from(UUID.randomUUID()), ServiceProviderStatus.APPROVED, null));
 
     var result = useCase.execute(command);
 
@@ -91,8 +99,10 @@ class CreateServiceRequestUseCaseTest {
     var command =
         new CreateServiceRequestUseCase.Command(
             userId, providerId, serviceTypeId, null, null, null, PhoneNumber.from("699999999"));
-    when(serviceProviderRepository.existsById(providerId)).thenReturn(true);
-    when(serviceProviderRepository.isApprovedById(providerId)).thenReturn(true);
+    when(serviceProviderRepository.load(providerId))
+        .thenReturn(
+            ServiceProvider.reconstitute(
+                providerId, UserId.from(UUID.randomUUID()), ServiceProviderStatus.APPROVED, null));
 
     useCase.execute(command);
 
@@ -115,7 +125,8 @@ class CreateServiceRequestUseCaseTest {
             ServiceRequestDescription.from("description"),
             ServiceRequestLocation.from("location"),
             PhoneNumber.from("699999999"));
-    when(serviceProviderRepository.existsById(providerId)).thenReturn(false);
+    when(serviceProviderRepository.load(providerId))
+        .thenThrow(new ServiceProviderNotFoundException());
 
     assertThatThrownBy(() -> useCase.execute(command))
         .isInstanceOf(ServiceProviderNotFoundException.class);
@@ -148,12 +159,103 @@ class CreateServiceRequestUseCaseTest {
     var command =
         new CreateServiceRequestUseCase.Command(
             userId, providerId, serviceTypeId, null, null, null, PhoneNumber.from("699999999"));
-    when(serviceProviderRepository.existsById(providerId)).thenReturn(true);
-    when(serviceProviderRepository.isApprovedById(providerId)).thenReturn(true);
+    when(serviceProviderRepository.load(providerId))
+        .thenReturn(
+            ServiceProvider.reconstitute(
+                providerId, UserId.from(UUID.randomUUID()), ServiceProviderStatus.APPROVED, null));
     when(serviceRequestRepository.existsActiveRequest(userId, serviceTypeId)).thenReturn(true);
 
     assertThatThrownBy(() -> useCase.execute(command))
         .isInstanceOf(ActiveServiceRequestAlreadyExistsException.class);
+    verify(serviceRequestRepository, never()).insert(any());
+  }
+
+  @Test
+  void shouldRejectServiceProviderRequestingTheirOwnService() {
+    UserId userId = UserId.from(UUID.randomUUID());
+    ServiceProviderId providerId = ServiceProviderId.generate();
+    var command =
+        new CreateServiceRequestUseCase.Command(
+            userId,
+            providerId,
+            ServiceTypeId.from(UUID.randomUUID()),
+            null,
+            null,
+            null,
+            PhoneNumber.from("699999999"));
+    when(serviceProviderRepository.load(providerId))
+        .thenReturn(
+            ServiceProvider.reconstitute(providerId, userId, ServiceProviderStatus.APPROVED, null));
+
+    assertThatThrownBy(() -> useCase.execute(command))
+        .isInstanceOf(ServiceProviderCannotRequestOwnServiceException.class)
+        .hasMessage("SERVICE_REQUEST_403_006");
+
+    verify(serviceRequestRepository, never()).insert(any());
+    verifyNoInteractions(domainEventPublisher);
+  }
+
+  @Test
+  void shouldRejectProviderRequestingAServiceTypeTheyOfferFromAnotherProvider() {
+    UserId userId = UserId.from(UUID.randomUUID());
+    ServiceProviderId recipientProviderId = ServiceProviderId.generate();
+    ServiceProviderId requesterProviderId = ServiceProviderId.generate();
+    ServiceTypeId offeredServiceTypeId = ServiceTypeId.from(UUID.randomUUID());
+    var command =
+        new CreateServiceRequestUseCase.Command(
+            userId,
+            recipientProviderId,
+            offeredServiceTypeId,
+            null,
+            null,
+            null,
+            PhoneNumber.from("699999999"));
+    when(serviceProviderRepository.load(recipientProviderId))
+        .thenReturn(
+            ServiceProvider.reconstitute(
+                recipientProviderId,
+                UserId.from(UUID.randomUUID()),
+                ServiceProviderStatus.APPROVED,
+                null));
+    when(serviceProviderRepository.loadApprovedByUserId(userId))
+        .thenReturn(
+            java.util.Optional.of(
+                ServiceProvider.reconstitute(
+                    requesterProviderId,
+                    userId,
+                    ServiceProviderStatus.APPROVED,
+                    null,
+                    Set.of(offeredServiceTypeId))));
+
+    assertThatThrownBy(() -> useCase.execute(command))
+        .isInstanceOf(ServiceProviderCannotRequestServiceItOffersException.class)
+        .hasMessage("SERVICE_REQUEST_403_007");
+
+    verify(serviceRequestRepository, never()).insert(any());
+    verifyNoInteractions(domainEventPublisher);
+  }
+
+  @Test
+  void shouldRejectRequestWhenProviderIsNotApproved() {
+    UserId userId = UserId.from(UUID.randomUUID());
+    ServiceProviderId providerId = ServiceProviderId.generate();
+    var command =
+        new CreateServiceRequestUseCase.Command(
+            userId,
+            providerId,
+            ServiceTypeId.from(UUID.randomUUID()),
+            null,
+            null,
+            null,
+            PhoneNumber.from("699999999"));
+    when(serviceProviderRepository.load(providerId))
+        .thenReturn(
+            ServiceProvider.reconstitute(
+                providerId, UserId.from(UUID.randomUUID()), ServiceProviderStatus.PENDING, null));
+
+    assertThatThrownBy(() -> useCase.execute(command))
+        .isInstanceOf(UnauthorizedProviderException.class);
+
     verify(serviceRequestRepository, never()).insert(any());
   }
 }
