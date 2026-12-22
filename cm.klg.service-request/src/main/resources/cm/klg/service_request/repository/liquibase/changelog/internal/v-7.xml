@@ -7,7 +7,7 @@
 
 	<changeSet id="SR-31:1" author="kameni.nguematcha">
 		<createTable tableName="t_service_provider_service_type">
-			<column name="c_service_provider_id" type="uuid">
+			<column name="c_service_provider_id" type="varchar(36)">
 				<constraints nullable="false" />
 			</column>
 			<column name="c_service_type_id" type="uuid">
