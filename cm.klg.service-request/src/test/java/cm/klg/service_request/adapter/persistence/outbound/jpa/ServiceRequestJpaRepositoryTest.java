@@ -58,7 +58,7 @@ class ServiceRequestJpaRepositoryTest {
             List.of(ServiceRequestStatus.PENDING.name(), ServiceRequestStatus.ACCEPTED.name())))
         .thenReturn(false);
 
-    repository.existsActiveRequest(userId, providerId, serviceTypeId);
+    repository.existsActiveRequestForProviderAndServiceType(userId, providerId, serviceTypeId);
 
     var calls = inOrder(springRepository);
     calls.verify(springRepository).lockClientForRequestCreation(userId.value().toString());

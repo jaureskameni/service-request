@@ -74,6 +74,38 @@
       "name": "Demandes du client",
       "item": [
         {
+          "name": "Vérifier une demande active [GET /service-request/has-active-request]",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/service-request/has-active-request?providerId={{providerId}}&serviceTypeId={{serviceTypeId}}",
+            "description": "Retourne true si le client connecté a déjà une demande PENDING ou ACCEPTED pour ce provider et ce type de service. true signifie qu'une nouvelle demande serait bloquée.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Réponse HTTP 200 attendue\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"La réponse est un booléen\", function () { pm.expect(pm.response.json()).to.be.a(\"boolean\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Créer une demande [POST /service-request]",
           "request": {
             "method": "POST",
@@ -84,7 +116,7 @@
               }
             ],
             "url": "{{baseUrl}}/service-request",
-            "description": "Crée une demande. phoneNumber est requis. Le prestataire ciblé doit être approuvé; le client ne peut pas demander à son propre compte ni demander un type de service qu'il propose lui-même. Le client peut demander le même type à plusieurs prestataires, mais une seule demande active est autorisée par client, prestataire et type.",
+            "description": "Crée une demande. phoneNumber est requis. Le prestataire ciblé doit être approuvé; le client ne peut pas demander à son propre compte ni demander un type de service qu'il propose lui-même. Le client peut demander le même type à plusieurs prestataires. Une seule demande active est autorisée par client, prestataire et type de service; un autre type peut être demandé au même prestataire.",
             "auth": {
               "type": "bearer",
               "bearer": [

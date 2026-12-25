@@ -1,5 +1,6 @@
 package cm.klg.service_request.application.usecase;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -33,26 +34,30 @@ class ServiceProviderApprovalRequiredForFollowUpTest {
 
   @Mock private ServiceProviderRepository serviceProviderRepository;
   @Mock private ServiceRequestRepository serviceRequestRepository;
-
   @Test
   void agreementAnswerUsesNoProviderIdentityWhenProviderIsNotApproved() {
     var userId = UserId.from(UUID.randomUUID());
     var requestId = ServiceRequestId.generate();
     var providerId = ServiceProviderId.generate();
-    var request = mock(ServiceRequest.class);
+    var serviceTypeId = ServiceTypeId.from(UUID.randomUUID());
+    var request =
+        ServiceRequest.of(
+            new ServiceRequestParties(userId, providerId, serviceTypeId),
+            new ServiceRequestDetails(null, null, null));
+    request.accept(providerId);
     var provider =
         ServiceProvider.reconstitute(
             providerId, UserId.from(UUID.randomUUID()), ServiceProviderStatus.PENDING, null);
     when(serviceRequestRepository.load(requestId)).thenReturn(request);
-    when(request.getServiceProviderId()).thenReturn(providerId);
     when(serviceProviderRepository.load(providerId)).thenReturn(provider);
-
-    new AnswerServiceRequestAgreementUseCase(serviceRequestRepository, serviceProviderRepository)
+    new AnswerServiceRequestAgreementUseCase(
+            serviceRequestRepository, serviceProviderRepository)
         .execute(
             new AnswerServiceRequestAgreementUseCase.Command(
                 requestId, userId, FollowUpAnswer.YES));
 
-    verify(request).answerAgreement(userId, ServiceProviderId.NULL, FollowUpAnswer.YES);
+    assertThat(request.getFollowUp().getClientAgreement()).isEqualTo(FollowUpAnswer.YES);
+    assertThat(request.getFollowUp().getProviderAgreement()).isEqualTo(FollowUpAnswer.NULL);
   }
 
   @Test
@@ -121,7 +126,6 @@ class ServiceProviderApprovalRequiredForFollowUpTest {
         ServiceProvider.reconstitute(providerId, userId, ServiceProviderStatus.BANNED, null);
     when(serviceRequestRepository.load(requestId)).thenReturn(request);
     when(serviceProviderRepository.load(providerId)).thenReturn(provider);
-
     assertThatThrownBy(
             () ->
                 new AnswerServiceRequestAgreementUseCase(

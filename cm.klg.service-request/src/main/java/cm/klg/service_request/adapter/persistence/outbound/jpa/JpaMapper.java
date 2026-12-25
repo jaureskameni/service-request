@@ -272,6 +272,7 @@ public interface JpaMapper {
     jpa.setClientCompletionAt(toJpaValue(followUp.getClientCompletionAt()));
     jpa.setProviderCompletion(toJpaValue(followUp.getProviderCompletion()));
     jpa.setProviderCompletionAt(toJpaValue(followUp.getProviderCompletionAt()));
+    jpa.setCompletionConfirmedAt(toJpaValue(followUp.getCompletionConfirmedAt()));
   }
 
   default ServiceRequestFollowUp toReviewSummary(ServiceRequestFollowUpJpa jpa) {
@@ -286,7 +287,8 @@ public interface JpaMapper {
         fromJpaAnswer(jpa.getClientCompletion()),
         FollowUpDateTime.from(jpa.getClientCompletionAt()),
         fromJpaAnswer(jpa.getProviderCompletion()),
-        FollowUpDateTime.from(jpa.getProviderCompletionAt()));
+        FollowUpDateTime.from(jpa.getProviderCompletionAt()),
+        FollowUpDateTime.from(jpa.getCompletionConfirmedAt()));
   }
 
   default void updateFollowUpJpa(

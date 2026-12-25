@@ -152,7 +152,7 @@ class CreateServiceRequestUseCaseTest {
   }
 
   @Test
-  void shouldRejectCreationWhenAnActiveRequestAlreadyExistsForTheService() {
+  void shouldRejectCreationWhenAnActiveRequestAlreadyExistsForTheProviderAndServiceType() {
     UserId userId = UserId.from(UUID.randomUUID());
     ServiceProviderId providerId = ServiceProviderId.generate();
     ServiceTypeId serviceTypeId = ServiceTypeId.from(UUID.randomUUID());
@@ -163,7 +163,8 @@ class CreateServiceRequestUseCaseTest {
         .thenReturn(
             ServiceProvider.reconstitute(
                 providerId, UserId.from(UUID.randomUUID()), ServiceProviderStatus.APPROVED, null));
-    when(serviceRequestRepository.existsActiveRequest(userId, providerId, serviceTypeId))
+    when(serviceRequestRepository.existsActiveRequestForProviderAndServiceType(
+            userId, providerId, serviceTypeId))
         .thenReturn(true);
 
     assertThatThrownBy(() -> useCase.execute(command))

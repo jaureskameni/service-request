@@ -30,6 +30,7 @@ import cm.klg.service_request.application.usecase.GetPublishedProviderReviewSumm
 import cm.klg.service_request.application.usecase.GetPublishedProviderReviewsUseCase;
 import cm.klg.service_request.application.usecase.GetServiceRequestByIdUseCase;
 import cm.klg.service_request.application.usecase.GetServiceRequestFollowUpUseCase;
+import cm.klg.service_request.application.usecase.HasActiveServiceRequestUseCase;
 import cm.klg.service_request.application.usecase.HideReviewUseCase;
 import cm.klg.service_request.application.usecase.PublishServiceRequestReviewUseCase;
 import cm.klg.service_request.application.usecase.RejectServiceRequestUseCase;
@@ -112,6 +113,12 @@ public class ServiceRequestBeans implements TransactionBeansProvider {
       DomainEventPublisher domainEventPublisher) {
     return new CreateServiceRequestUseCase(
         serviceProviderRepository, serviceRequestRepository, domainEventPublisher);
+  }
+
+  @Bean
+  public HasActiveServiceRequestUseCase hasActiveServiceRequestUseCase(
+      ServiceRequestRepository serviceRequestRepository) {
+    return new HasActiveServiceRequestUseCase(serviceRequestRepository);
   }
 
   @Bean

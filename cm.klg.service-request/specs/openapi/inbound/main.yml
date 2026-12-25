@@ -34,6 +34,34 @@ paths:
           description: "SERVICE_REQUEST_404_002"
         "409":
           description: "SERVICE_REQUEST_409_006"
+  /service-request/has-active-request:
+    get:
+      tags:
+      - "ServiceRequest"
+      summary: "Check whether the caller already has an active request for a provider and service type"
+      operationId: "hasActiveServiceRequest"
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: "providerId"
+        in: "query"
+        required: true
+        schema:
+          type: "string"
+          format: "uuid"
+      - name: "serviceTypeId"
+        in: "query"
+        required: true
+        schema:
+          type: "string"
+          format: "uuid"
+      responses:
+        "200":
+          description: "True if an active request already exists and creation would be blocked; otherwise false"
+          content:
+            application/json:
+              schema:
+                type: "boolean"
   /service-request/{serviceRequestId}:
     get:
       tags:
@@ -708,6 +736,7 @@ components:
       - "clientCompletionAt"
       - "providerCompletion"
       - "providerCompletionAt"
+      - "completionConfirmedAt"
       - "canSubmitReview"
       - "canAnswerAgreement"
       - "canAnswerCompletion"
@@ -755,6 +784,10 @@ components:
           allOf:
           - $ref: "#/components/schemas/FollowUpAnswer"
         providerCompletionAt:
+          type: "string"
+          format: "date-time"
+          nullable: true
+        completionConfirmedAt:
           type: "string"
           format: "date-time"
           nullable: true

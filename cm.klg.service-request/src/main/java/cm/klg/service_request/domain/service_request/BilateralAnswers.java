@@ -18,10 +18,6 @@ record BilateralAnswers(
     return client == FollowUpAnswer.YES && provider == FollowUpAnswer.YES;
   }
 
-  boolean bothNo() {
-    return client == FollowUpAnswer.NO && provider == FollowUpAnswer.NO;
-  }
-
   BilateralAnswers withAnswer(FollowUpParty party, FollowUpAnswer answer, FollowUpDateTime at) {
     return party == FollowUpParty.CLIENT
         ? new BilateralAnswers(answer, at, provider, providerAt)

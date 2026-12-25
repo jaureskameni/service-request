@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+	xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.9.xsd">
+
+	<changeSet id="SR-34:1" author="kameni.nguematcha">
+		<addColumn tableName="t_service_request_follow_up">
+			<column name="c_completion_confirmed_at" type="timestamp" />
+		</addColumn>
+
+		<sql>
+			UPDATE t_service_request_follow_up
+			SET c_completion_confirmed_at =
+				GREATEST(c_client_completion_at, c_provider_completion_at)
+			WHERE c_client_completion = 'YES'
+				AND c_provider_completion = 'YES'
+				AND c_client_completion_at IS NOT NULL
+				AND c_provider_completion_at IS NOT NULL
+		</sql>
+	</changeSet>
+</databaseChangeLog>

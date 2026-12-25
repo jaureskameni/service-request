@@ -10,6 +10,7 @@ import cm.klg.service_request.domain.service_request.ServiceTypeId;
 import cm.klg.service_request.domain.user.UserId;
 import cm.klg.service_request.utils.PageData;
 import cm.klg.service_request.utils.PaginationFetchRequest;
+import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 public interface ServiceRequestRepository {
@@ -17,7 +18,10 @@ public interface ServiceRequestRepository {
 
   void update(ServiceRequest serviceRequest);
 
-  boolean existsActiveRequest(
+  boolean existsActiveRequestForProviderAndServiceType(
+      UserId userId, ServiceProviderId serviceProviderId, ServiceTypeId serviceTypeId);
+
+  boolean hasActiveRequestForProviderAndServiceType(
       UserId userId, ServiceProviderId serviceProviderId, ServiceTypeId serviceTypeId);
 
   long countMyRequests(UserId userId, @Nullable ServiceRequestStatus status);

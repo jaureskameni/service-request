@@ -58,6 +58,9 @@ public class ServiceRequestFollowUpJpa {
   @Column(name = "c_provider_completion_at")
   private LocalDateTime providerCompletionAt;
 
+  @Column(name = "c_completion_confirmed_at")
+  private LocalDateTime completionConfirmedAt;
+
   public void setServiceRequest(ServiceRequestJpa serviceRequest) {
     this.serviceRequest = serviceRequest;
   }
