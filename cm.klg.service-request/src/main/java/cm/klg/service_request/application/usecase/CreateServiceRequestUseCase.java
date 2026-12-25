@@ -34,7 +34,8 @@ public class CreateServiceRequestUseCase {
     ServiceProviderId serviceProviderId = command.serviceProviderId();
     ensureProviderCanReceiveRequest(serviceProviderId, command.userId());
     ensureRequesterDoesNotOfferRequestedService(command.userId(), command.serviceTypeId());
-    if (serviceRequestRepository.existsActiveRequest(command.userId(), command.serviceTypeId())) {
+    if (serviceRequestRepository.existsActiveRequest(
+        command.userId(), serviceProviderId, command.serviceTypeId())) {
       throw new ActiveServiceRequestAlreadyExistsException();
     }
     ServiceRequest serviceRequest =

@@ -73,7 +73,7 @@ public class ServiceRequestFollowUp {
   void answerCompletion(
       FollowUpParty party, FollowUpAnswer completionAnswer, Duration completionDelay) {
     requireOpenStage(completionAnswer, completion);
-    if (!agreement.bothYes()) {
+    if (!hasConfirmedAgreement()) {
       throw new InvalidFollowUpTransitionException();
     }
     LocalDateTime answeredAt = LocalDateTime.now();
@@ -84,7 +84,7 @@ public class ServiceRequestFollowUp {
   }
 
   public LocalDateTime completionAvailableAt(Duration completionDelay) {
-    if (isNull() || !agreement.bothYes()) {
+    if (isNull() || !hasConfirmedAgreement()) {
       throw new InvalidFollowUpTransitionException();
     }
     return scheduledAt.isNull()
@@ -171,7 +171,7 @@ public class ServiceRequestFollowUp {
   }
 
   private boolean canAnswerCompletion(Duration completionDelay) {
-    if (!agreement.bothYes() || completion.isClosed()) {
+    if (!hasConfirmedAgreement() || completion.isClosed()) {
       return false;
     }
     return !LocalDateTime.now().isBefore(completionAvailableAt(completionDelay));
@@ -182,10 +182,14 @@ public class ServiceRequestFollowUp {
   }
 
   private FollowUpDateTime completionWindowStart(Duration completionDelay) {
-    if (!agreement.bothYes()) {
+    if (!hasConfirmedAgreement()) {
       return FollowUpDateTime.NULL;
     }
     return FollowUpDateTime.from(completionAvailableAt(completionDelay));
+  }
+
+  private boolean hasConfirmedAgreement() {
+    return agreement.bothYes();
   }
 
   private FollowUpStatus agreementStatus() {
@@ -208,42 +212,9 @@ public class ServiceRequestFollowUp {
         : FollowUpStatus.WAITING_FOR_COMPLETION;
   }
 
-  private void requireOpenStage(FollowUpAnswer answer, BilateralAnswers stage) {
-    if (isNull() || answer == FollowUpAnswer.NULL || stage.isClosed()) {
+  private void requireOpenStage(FollowUpAnswer answer, BilateralAnswers answers) {
+    if (isNull() || answer == FollowUpAnswer.NULL || answers.isClosed()) {
       throw new InvalidFollowUpTransitionException();
-    }
-  }
-
-  private record BilateralAnswers(
-      FollowUpAnswer client,
-      FollowUpDateTime clientAt,
-      FollowUpAnswer provider,
-      FollowUpDateTime providerAt) {
-
-    static final BilateralAnswers EMPTY =
-        new BilateralAnswers(
-            FollowUpAnswer.NULL, FollowUpDateTime.NULL, FollowUpAnswer.NULL, FollowUpDateTime.NULL);
-
-    boolean isClosed() {
-      return client != FollowUpAnswer.NULL && provider != FollowUpAnswer.NULL;
-    }
-
-    boolean isEmpty() {
-      return client == FollowUpAnswer.NULL && provider == FollowUpAnswer.NULL;
-    }
-
-    boolean bothYes() {
-      return client == FollowUpAnswer.YES && provider == FollowUpAnswer.YES;
-    }
-
-    boolean bothNo() {
-      return client == FollowUpAnswer.NO && provider == FollowUpAnswer.NO;
-    }
-
-    BilateralAnswers withAnswer(FollowUpParty party, FollowUpAnswer answer, FollowUpDateTime at) {
-      return party == FollowUpParty.CLIENT
-          ? new BilateralAnswers(answer, at, provider, providerAt)
-          : new BilateralAnswers(client, clientAt, answer, at);
     }
   }
 }

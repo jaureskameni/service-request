@@ -84,7 +84,7 @@
               }
             ],
             "url": "{{baseUrl}}/service-request",
-            "description": "Crée une demande. phoneNumber est requis. Le prestataire ciblé doit être approuvé; le client ne peut pas demander à son propre compte ni demander un type de service qu'il propose lui-même. Une demande active existe au plus par client et type de service.",
+            "description": "Crée une demande. phoneNumber est requis. Le prestataire ciblé doit être approuvé; le client ne peut pas demander à son propre compte ni demander un type de service qu'il propose lui-même. Le client peut demander le même type à plusieurs prestataires, mais une seule demande active est autorisée par client, prestataire et type.",
             "auth": {
               "type": "bearer",
               "bearer": [

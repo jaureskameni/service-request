@@ -39,7 +39,8 @@ public enum ServiceRequestErrorCode implements ErrorCode {
       "SERVICE_REQUEST_409_003", "Completion Confirmation Is Not Yet Available"),
   SERVICE_REQUEST_409_004("SERVICE_REQUEST_409_004", "Review Is Not Eligible"),
   SERVICE_REQUEST_409_005("SERVICE_REQUEST_409_005", "Review Already Exists"),
-  SERVICE_REQUEST_409_006("SERVICE_REQUEST_409_006", "Active Service Request Already Exists"),
+  SERVICE_REQUEST_409_006(
+      "SERVICE_REQUEST_409_006", "Active Request Already Exists For This Provider And Service"),
   ;
 
   private final String value;

@@ -8,6 +8,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import cm.klg.service_request.application.views.ServiceRequestViews.ServiceRequestView1;
+import cm.klg.service_request.domain.service_provider.ServiceProviderId;
 import cm.klg.service_request.domain.service_request.ServiceRequest;
 import cm.klg.service_request.domain.service_request.ServiceRequestId;
 import cm.klg.service_request.domain.service_request.ServiceRequestStatus;
@@ -47,22 +48,25 @@ class ServiceRequestJpaRepositoryTest {
   @Test
   void shouldLockClientRowBeforeCheckingForActiveRequest() {
     UserId userId = UserId.from(UUID.randomUUID());
+    ServiceProviderId providerId = ServiceProviderId.generate();
     var serviceTypeId =
         cm.klg.service_request.domain.service_request.ServiceTypeId.from(UUID.randomUUID());
-    when(springRepository.existsByClientIdAndServiceTypeIdAndStatusIn(
+    when(springRepository.existsByClientIdAndProviderIdAndServiceTypeIdAndStatusIn(
             userId.value(),
+            providerId.value(),
             serviceTypeId.value(),
             List.of(ServiceRequestStatus.PENDING.name(), ServiceRequestStatus.ACCEPTED.name())))
         .thenReturn(false);
 
-    repository.existsActiveRequest(userId, serviceTypeId);
+    repository.existsActiveRequest(userId, providerId, serviceTypeId);
 
     var calls = inOrder(springRepository);
     calls.verify(springRepository).lockClientForRequestCreation(userId.value().toString());
     calls
         .verify(springRepository)
-        .existsByClientIdAndServiceTypeIdAndStatusIn(
+        .existsByClientIdAndProviderIdAndServiceTypeIdAndStatusIn(
             userId.value(),
+            providerId.value(),
             serviceTypeId.value(),
             List.of(ServiceRequestStatus.PENDING.name(), ServiceRequestStatus.ACCEPTED.name()));
   }

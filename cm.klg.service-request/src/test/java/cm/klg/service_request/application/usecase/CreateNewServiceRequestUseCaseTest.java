@@ -163,7 +163,8 @@ class CreateServiceRequestUseCaseTest {
         .thenReturn(
             ServiceProvider.reconstitute(
                 providerId, UserId.from(UUID.randomUUID()), ServiceProviderStatus.APPROVED, null));
-    when(serviceRequestRepository.existsActiveRequest(userId, serviceTypeId)).thenReturn(true);
+    when(serviceRequestRepository.existsActiveRequest(userId, providerId, serviceTypeId))
+        .thenReturn(true);
 
     assertThatThrownBy(() -> useCase.execute(command))
         .isInstanceOf(ActiveServiceRequestAlreadyExistsException.class);
