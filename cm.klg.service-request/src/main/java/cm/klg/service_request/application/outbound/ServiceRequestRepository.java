@@ -17,7 +17,11 @@ public interface ServiceRequestRepository {
 
   void update(ServiceRequest serviceRequest);
 
-  boolean existsActiveRequest(UserId userId, ServiceTypeId serviceTypeId);
+  boolean existsActiveRequestForProviderAndServiceType(
+      UserId userId, ServiceProviderId serviceProviderId, ServiceTypeId serviceTypeId);
+
+  boolean hasActiveRequestForProviderAndServiceType(
+      UserId userId, ServiceProviderId serviceProviderId, ServiceTypeId serviceTypeId);
 
   long countMyRequests(UserId userId, @Nullable ServiceRequestStatus status);
 

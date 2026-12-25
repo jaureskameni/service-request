@@ -25,7 +25,12 @@ public class GetServiceRequestByIdUseCase {
 
   private @Nullable PhoneNumber phoneNumberFor(ServiceRequest serviceRequest, UserId userId) {
     if (serviceRequest.isClient(userId)) {
-      return null;
+      if (!serviceRequest.canClientAccessPhoneNumber(userId)) {
+        return null;
+      }
+      ServiceProvider serviceProvider =
+          serviceProviderRepository.load(serviceRequest.getServiceProviderId());
+      return phoneNumberFromUserProfile(serviceProvider.getUserId());
     }
     ServiceProvider serviceProvider =
         serviceProviderRepository
@@ -34,13 +39,11 @@ public class GetServiceRequestByIdUseCase {
     if (!serviceRequest.canProviderAccessPhoneNumber(serviceProvider.getId())) {
       return null;
     }
-    PhoneNumber phoneNumber = serviceRequest.getPhoneNumber();
-    return phoneNumber != null ? phoneNumber : phoneNumberFromClientProfile(serviceRequest);
+    return serviceRequest.getPhoneNumber();
   }
 
-  private @Nullable PhoneNumber phoneNumberFromClientProfile(ServiceRequest serviceRequest) {
-    return PhoneNumber.from(
-        userRepository.load(serviceRequest.getClientId()).getPhoneNumber().value());
+  private @Nullable PhoneNumber phoneNumberFromUserProfile(UserId userId) {
+    return PhoneNumber.from(userRepository.load(userId).getPhoneNumber().value());
   }
 
   public record Command(ServiceRequestId id, UserId userId) {}

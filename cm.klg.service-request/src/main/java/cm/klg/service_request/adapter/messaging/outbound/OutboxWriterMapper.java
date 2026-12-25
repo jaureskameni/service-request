@@ -48,6 +48,7 @@ public interface OutboxWriterMapper {
   @Mapping(target = "userId", source = "userId.value")
   @Mapping(target = "providerId", source = "providerId.value")
   @Mapping(target = "cancelledAt", source = "updatedAt.value")
+  @Mapping(target = "reason", source = "reason.value")
   ServiceRequestCancelledEventDTO toServiceRequestCancelledEventDTO(
       ServiceRequestCancelledEvent event);
 

@@ -38,10 +38,22 @@ public class ServiceRequestJpaImpl implements ServiceRequestRepository {
   }
 
   @Override
-  public boolean existsActiveRequest(@NonNull UserId userId, @NonNull ServiceTypeId serviceTypeId) {
+  public boolean existsActiveRequestForProviderAndServiceType(
+      @NonNull UserId userId,
+      @NonNull ServiceProviderId serviceProviderId,
+      @NonNull ServiceTypeId serviceTypeId) {
     springRepository.lockClientForRequestCreation(userId.value().toString());
-    return springRepository.existsByClientIdAndServiceTypeIdAndStatusIn(
+    return hasActiveRequestForProviderAndServiceType(userId, serviceProviderId, serviceTypeId);
+  }
+
+  @Override
+  public boolean hasActiveRequestForProviderAndServiceType(
+      @NonNull UserId userId,
+      @NonNull ServiceProviderId serviceProviderId,
+      @NonNull ServiceTypeId serviceTypeId) {
+    return springRepository.existsByClientIdAndProviderIdAndServiceTypeIdAndStatusIn(
         userId.value(),
+        serviceProviderId.value(),
         serviceTypeId.value(),
         java.util.List.of(
             ServiceRequestStatus.PENDING.name(), ServiceRequestStatus.ACCEPTED.name()));

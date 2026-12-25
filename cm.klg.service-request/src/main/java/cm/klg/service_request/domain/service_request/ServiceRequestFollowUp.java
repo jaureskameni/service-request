@@ -2,8 +2,9 @@ package cm.klg.service_request.domain.service_request;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
+import lombok.Getter;
 
-/** Bilateral agreement and completion state owned by a service request. */
+@Getter
 public class ServiceRequestFollowUp {
   public static final ServiceRequestFollowUp NULL = empty(ServiceRequestFollowUpId.NULL);
 
@@ -12,18 +13,21 @@ public class ServiceRequestFollowUp {
   private BilateralAnswers completion;
   private FollowUpDateTime scheduledAt;
   private FollowUpDateTime agreementConfirmedAt;
+  private FollowUpDateTime completionConfirmedAt;
 
-  private ServiceRequestFollowUp(
+  ServiceRequestFollowUp(
       ServiceRequestFollowUpId id,
       BilateralAnswers agreement,
       BilateralAnswers completion,
       FollowUpDateTime scheduledAt,
-      FollowUpDateTime agreementConfirmedAt) {
+      FollowUpDateTime agreementConfirmedAt,
+      FollowUpDateTime completionConfirmedAt) {
     this.id = id;
     this.agreement = agreement;
     this.completion = completion;
     this.scheduledAt = scheduledAt;
     this.agreementConfirmedAt = agreementConfirmedAt;
+    this.completionConfirmedAt = completionConfirmedAt;
   }
 
   private static ServiceRequestFollowUp empty(ServiceRequestFollowUpId id) {
@@ -31,6 +35,7 @@ public class ServiceRequestFollowUp {
         id,
         BilateralAnswers.EMPTY,
         BilateralAnswers.EMPTY,
+        FollowUpDateTime.NULL,
         FollowUpDateTime.NULL,
         FollowUpDateTime.NULL);
   }
@@ -50,7 +55,8 @@ public class ServiceRequestFollowUp {
       FollowUpAnswer clientCompletion,
       FollowUpDateTime clientCompletionAt,
       FollowUpAnswer providerCompletion,
-      FollowUpDateTime providerCompletionAt) {
+      FollowUpDateTime providerCompletionAt,
+      FollowUpDateTime completionConfirmedAt) {
     return new ServiceRequestFollowUp(
         id,
         new BilateralAnswers(
@@ -58,14 +64,15 @@ public class ServiceRequestFollowUp {
         new BilateralAnswers(
             clientCompletion, clientCompletionAt, providerCompletion, providerCompletionAt),
         scheduledAt,
-        agreementConfirmedAt);
+        agreementConfirmedAt,
+        completionConfirmedAt);
   }
 
   void answerAgreement(FollowUpParty party, FollowUpAnswer answer) {
     requireOpenStage(answer, agreement);
     FollowUpDateTime answeredAt = FollowUpDateTime.from(LocalDateTime.now());
     agreement = agreement.withAnswer(party, answer, answeredAt);
-    if (agreement.bothYes()) {
+    if (bothPartiesAnsweredYes()) {
       agreementConfirmedAt = answeredAt;
     }
   }
@@ -73,57 +80,100 @@ public class ServiceRequestFollowUp {
   void answerCompletion(
       FollowUpParty party, FollowUpAnswer completionAnswer, Duration completionDelay) {
     requireOpenStage(completionAnswer, completion);
-    if (!agreement.bothYes()) {
+    if (!bothPartiesAnsweredYes()) {
       throw new InvalidFollowUpTransitionException();
     }
     LocalDateTime answeredAt = LocalDateTime.now();
-    if (answeredAt.isBefore(completionAvailableAt(completionDelay))) {
+    FollowUpDateTime responseOpensAt = completionResponseWindowStartsAt(completionDelay);
+    if (responseOpensAt.isNull()) {
+      throw new InvalidFollowUpTransitionException();
+    }
+    if (answeredAt.isBefore(responseOpensAt.valueOrThrow())) {
       throw new CompletionNotYetAvailableException();
     }
     completion = completion.withAnswer(party, completionAnswer, FollowUpDateTime.from(answeredAt));
+    if (completion.bothYes()) {
+      completionConfirmedAt = FollowUpDateTime.from(answeredAt);
+    }
   }
 
-  public LocalDateTime completionAvailableAt(Duration completionDelay) {
-    if (isNull() || !agreement.bothYes()) {
-      throw new InvalidFollowUpTransitionException();
+  private FollowUpDateTime completionResponseWindowStartsAt(Duration completionDelay) {
+    if (isNull() || !bothPartiesAnsweredYes()) {
+      return FollowUpDateTime.NULL;
     }
-    return scheduledAt.isNull()
-        ? agreementConfirmedAt.valueOrThrow().plus(completionDelay)
-        : scheduledAt.valueOrThrow();
+    LocalDateTime responseOpensAt =
+        scheduledAt.isNull()
+            ? agreementConfirmedAt.valueOrThrow().plus(completionDelay)
+            : scheduledAt.valueOrThrow();
+    return FollowUpDateTime.from(responseOpensAt);
   }
 
   public boolean isReviewEligible() {
     return completion.client() == FollowUpAnswer.YES;
   }
 
-  ServiceRequestFollowUpActions actionsFor(
+  ServiceRequestFollowUpActions computeAvailableActionsFor(
       FollowUpParty party, Duration completionDelay, boolean reviewAlreadyExists) {
     if (isNull()) {
       return ServiceRequestFollowUpActions.none();
     }
+    boolean canAnswerCompletion =
+        bothPartiesAnsweredYes()
+            && !completion.isClosed()
+            && !LocalDateTime.now()
+                .isBefore(completionResponseWindowStartsAt(completionDelay).valueOrThrow());
+    boolean canSubmitReview =
+        party == FollowUpParty.CLIENT && isReviewEligible() && !reviewAlreadyExists;
     return new ServiceRequestFollowUpActions(
-        canAnswerAgreement(),
-        canAnswerCompletion(completionDelay),
-        canSubmitReview(party, reviewAlreadyExists),
-        completionWindowStart(completionDelay));
+        !agreement.isClosed(),
+        canAnswerCompletion,
+        canSubmitReview,
+        completionResponseWindowStartsAt(completionDelay));
   }
 
-  public FollowUpStatus status() {
+  public FollowUpStatus followUpStatus() {
     if (isNull()) {
       return FollowUpStatus.WAITING_FOR_AGREEMENT;
     }
-    if (agreementConfirmedAt.isNull()) {
-      return agreementStatus();
+    if (!agreement.isClosed()) {
+      return FollowUpStatus.WAITING_FOR_AGREEMENT;
     }
-    return completionStatus();
+    if (agreement.client() == FollowUpAnswer.YES && agreement.provider() == FollowUpAnswer.YES) {
+      return switch (completion.client()) {
+        case YES ->
+            switch (completion.provider()) {
+              case YES -> FollowUpStatus.COMPLETION_CONFIRMED;
+              case NO -> FollowUpStatus.COMPLETION_DISPUTED;
+              case NULL -> FollowUpStatus.COMPLETION_REPORTED_BY_CLIENT;
+            };
+        case NO ->
+            switch (completion.provider()) {
+              case YES -> FollowUpStatus.COMPLETION_DISPUTED;
+              case NO -> FollowUpStatus.NOT_COMPLETED;
+              case NULL -> FollowUpStatus.WAITING_FOR_COMPLETION;
+            };
+        case NULL ->
+            switch (completion.provider()) {
+              case YES -> FollowUpStatus.WAITING_FOR_COMPLETION;
+              case NO -> FollowUpStatus.WAITING_FOR_COMPLETION;
+              case NULL -> FollowUpStatus.WAITING_FOR_COMPLETION;
+            };
+      };
+    }
+    if (agreement.client() == FollowUpAnswer.NO && agreement.provider() == FollowUpAnswer.NO) {
+      return FollowUpStatus.NO_AGREEMENT;
+    }
+    if (agreement.client() == FollowUpAnswer.YES && agreement.provider() == FollowUpAnswer.NO) {
+      return FollowUpStatus.AGREEMENT_DISPUTED;
+    }
+    if (agreement.client() == FollowUpAnswer.NO && agreement.provider() == FollowUpAnswer.YES) {
+      return FollowUpStatus.AGREEMENT_DISPUTED;
+    }
+    throw new IllegalStateException("Closed agreement has an unsupported answer combination");
   }
 
   public boolean isNull() {
     return this == NULL;
-  }
-
-  public ServiceRequestFollowUpId getId() {
-    return id;
   }
 
   public FollowUpAnswer getClientAgreement() {
@@ -142,12 +192,8 @@ public class ServiceRequestFollowUp {
     return agreement.providerAt();
   }
 
-  public FollowUpDateTime getScheduledAt() {
-    return scheduledAt;
-  }
-
-  public FollowUpDateTime getAgreementConfirmedAt() {
-    return agreementConfirmedAt;
+  boolean bothPartiesAnsweredYes() {
+    return agreement.bothYes();
   }
 
   public FollowUpAnswer getClientCompletion() {
@@ -166,84 +212,9 @@ public class ServiceRequestFollowUp {
     return completion.providerAt();
   }
 
-  private boolean canAnswerAgreement() {
-    return !agreement.isClosed();
-  }
-
-  private boolean canAnswerCompletion(Duration completionDelay) {
-    if (!agreement.bothYes() || completion.isClosed()) {
-      return false;
-    }
-    return !LocalDateTime.now().isBefore(completionAvailableAt(completionDelay));
-  }
-
-  private boolean canSubmitReview(FollowUpParty party, boolean reviewAlreadyExists) {
-    return party == FollowUpParty.CLIENT && isReviewEligible() && !reviewAlreadyExists;
-  }
-
-  private FollowUpDateTime completionWindowStart(Duration completionDelay) {
-    if (!agreement.bothYes()) {
-      return FollowUpDateTime.NULL;
-    }
-    return FollowUpDateTime.from(completionAvailableAt(completionDelay));
-  }
-
-  private FollowUpStatus agreementStatus() {
-    if (!agreement.isClosed()) {
-      return FollowUpStatus.WAITING_FOR_AGREEMENT;
-    }
-    return agreement.bothNo() ? FollowUpStatus.NO_AGREEMENT : FollowUpStatus.AGREEMENT_DISPUTED;
-  }
-
-  private FollowUpStatus completionStatus() {
-    if (completion.client() == FollowUpAnswer.YES) {
-      return switch (completion.provider()) {
-        case YES -> FollowUpStatus.COMPLETION_CONFIRMED;
-        case NO -> FollowUpStatus.COMPLETION_DISPUTED;
-        case NULL -> FollowUpStatus.COMPLETION_REPORTED_BY_CLIENT;
-      };
-    }
-    return completion.bothNo()
-        ? FollowUpStatus.NOT_COMPLETED
-        : FollowUpStatus.WAITING_FOR_COMPLETION;
-  }
-
-  private void requireOpenStage(FollowUpAnswer answer, BilateralAnswers stage) {
-    if (isNull() || answer == FollowUpAnswer.NULL || stage.isClosed()) {
+  private void requireOpenStage(FollowUpAnswer answer, BilateralAnswers answers) {
+    if (isNull() || answer == FollowUpAnswer.NULL || answers.isClosed()) {
       throw new InvalidFollowUpTransitionException();
-    }
-  }
-
-  private record BilateralAnswers(
-      FollowUpAnswer client,
-      FollowUpDateTime clientAt,
-      FollowUpAnswer provider,
-      FollowUpDateTime providerAt) {
-
-    static final BilateralAnswers EMPTY =
-        new BilateralAnswers(
-            FollowUpAnswer.NULL, FollowUpDateTime.NULL, FollowUpAnswer.NULL, FollowUpDateTime.NULL);
-
-    boolean isClosed() {
-      return client != FollowUpAnswer.NULL && provider != FollowUpAnswer.NULL;
-    }
-
-    boolean isEmpty() {
-      return client == FollowUpAnswer.NULL && provider == FollowUpAnswer.NULL;
-    }
-
-    boolean bothYes() {
-      return client == FollowUpAnswer.YES && provider == FollowUpAnswer.YES;
-    }
-
-    boolean bothNo() {
-      return client == FollowUpAnswer.NO && provider == FollowUpAnswer.NO;
-    }
-
-    BilateralAnswers withAnswer(FollowUpParty party, FollowUpAnswer answer, FollowUpDateTime at) {
-      return party == FollowUpParty.CLIENT
-          ? new BilateralAnswers(answer, at, provider, providerAt)
-          : new BilateralAnswers(client, clientAt, answer, at);
     }
   }
 }

@@ -10,6 +10,7 @@ import cm.klg.service_request.domain.review.Review;
 import cm.klg.service_request.domain.review.ReviewComment;
 import cm.klg.service_request.domain.review.ReviewNotEligibleException;
 import cm.klg.service_request.domain.review.ReviewRating;
+import cm.klg.service_request.domain.service_provider.ServiceProvider;
 import cm.klg.service_request.domain.service_provider.ServiceProviderCannotRequestOwnServiceException;
 import cm.klg.service_request.domain.service_provider.ServiceProviderId;
 import cm.klg.service_request.domain.user.UserId;
@@ -106,7 +107,18 @@ public class ServiceRequest {
     if (!isAssignedTo(providerId)) {
       throw new ProviderIsNotInvolvedException();
     }
-    return status == ServiceRequestStatus.ACCEPTED;
+    return phoneNumbersAreShared();
+  }
+
+  public boolean canClientAccessPhoneNumber(UserId userId) {
+    if (!isClient(userId)) {
+      throw new RequestDoesNotBelongToUserException();
+    }
+    return phoneNumbersAreShared();
+  }
+
+  private boolean phoneNumbersAreShared() {
+    return status == ServiceRequestStatus.ACCEPTED || status == ServiceRequestStatus.COMPLETED;
   }
 
   public ServiceRequestAcceptedEvent accept(ServiceProviderId providerId) {
@@ -163,10 +175,15 @@ public class ServiceRequest {
     if (this.status != ServiceRequestStatus.PENDING) {
       throw new InvalidServiceRequestStatusException();
     }
+    return cancel(userId, ServiceRequestReason.NULL);
+  }
+
+  private ServiceRequestCancelledEvent cancel(UserId userId, ServiceRequestReason reason) {
     if (!Objects.equals(this.clientId, userId)) {
       throw new RequestDoesNotBelongToUserException();
     }
     this.status = ServiceRequestStatus.CANCELLED;
+    this.reason = reason;
     this.updatedAt = UpdatedAt.from(LocalDateTime.now());
 
     return this.toServiceRequestCancelledEvent();
@@ -176,6 +193,13 @@ public class ServiceRequest {
     FollowUpParty party = involvedFollowUpParty(userId, providerId);
     existingFollowUp().answerAgreement(party, answer);
     updatedAt = UpdatedAt.from(LocalDateTime.now());
+  }
+
+  public void answerAgreement(
+      UserId userId, ServiceProvider serviceProvider, FollowUpAnswer answer) {
+    ensureProviderOwnerIsNotClient(serviceProvider.getUserId());
+    ServiceProviderId providerId = getProviderIdIfUserCanActAsProvider(serviceProvider, userId);
+    answerAgreement(userId, providerId, answer);
   }
 
   public FollowUpParty involvedFollowUpParty(UserId userId, ServiceProviderId providerId) {
@@ -199,7 +223,8 @@ public class ServiceRequest {
       Duration completionDelay,
       boolean reviewAlreadyExists) {
     FollowUpParty party = involvedFollowUpParty(userId, providerId);
-    return existingFollowUp().actionsFor(party, completionDelay, reviewAlreadyExists);
+    return existingFollowUp()
+        .computeAvailableActionsFor(party, completionDelay, reviewAlreadyExists);
   }
 
   public void answerCompletion(
@@ -233,8 +258,15 @@ public class ServiceRequest {
     return followUp;
   }
 
+  private ServiceProviderId getProviderIdIfUserCanActAsProvider(
+      ServiceProvider provider, UserId userId) {
+    return provider.isApproved() && provider.isOwnedBy(userId)
+        ? provider.getId()
+        : ServiceProviderId.NULL;
+  }
+
   private ServiceRequestCancelledEvent toServiceRequestCancelledEvent() {
     return new ServiceRequestCancelledEvent(
-        this.id, this.clientId, this.serviceProviderId, this.status, this.updatedAt);
+        this.id, this.clientId, this.serviceProviderId, this.status, this.updatedAt, this.reason);
   }
 }

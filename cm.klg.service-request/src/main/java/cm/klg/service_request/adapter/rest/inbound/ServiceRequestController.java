@@ -35,6 +35,7 @@ import cm.klg.service_request.application.usecase.GetPublishedProviderReviewSumm
 import cm.klg.service_request.application.usecase.GetPublishedProviderReviewsUseCase;
 import cm.klg.service_request.application.usecase.GetServiceRequestByIdUseCase;
 import cm.klg.service_request.application.usecase.GetServiceRequestFollowUpUseCase;
+import cm.klg.service_request.application.usecase.HasActiveServiceRequestUseCase;
 import cm.klg.service_request.application.usecase.HideReviewUseCase;
 import cm.klg.service_request.application.usecase.PublishServiceRequestReviewUseCase;
 import cm.klg.service_request.application.usecase.RejectServiceRequestUseCase;
@@ -63,6 +64,7 @@ public class ServiceRequestController implements ServiceRequestApi, WithAuthenti
   private final RejectServiceRequestUseCase rejectServiceRequestUseCase;
   private final CancelServiceRequestUseCase cancelServiceRequestUseCase;
   private final GetServiceRequestFollowUpUseCase getServiceRequestFollowUpUseCase;
+  private final HasActiveServiceRequestUseCase hasActiveServiceRequestUseCase;
   private final AnswerServiceRequestAgreementUseCase answerServiceRequestAgreementUseCase;
   private final AnswerServiceRequestCompletionUseCase answerServiceRequestCompletionUseCase;
   private final PublishServiceRequestReviewUseCase publishServiceRequestReviewUseCase;
@@ -225,6 +227,17 @@ public class ServiceRequestController implements ServiceRequestApi, WithAuthenti
                     restMapper.toCreateServiceRequestCommand(
                         serviceRequestRegisterDTO, getCurrentUserId())));
     return ResponseEntity.status(CREATED).body(new CreationResponseDTO().newId(result.value()));
+  }
+
+  @Override
+  public ResponseEntity<Boolean> hasActiveServiceRequest(UUID providerId, UUID serviceTypeId) {
+    boolean exists =
+        useCaseExecutor.executeQuery(
+            () ->
+                hasActiveServiceRequestUseCase.execute(
+                    restMapper.toHasActiveServiceRequestQuery(
+                        providerId, serviceTypeId, getCurrentUserId())));
+    return ResponseEntity.ok(exists);
   }
 
   @Override

@@ -109,6 +109,7 @@ components:
       - "userId"
       - "providerId"
       - "cancelledAt"
+      - "reason"
       properties:
         id:
           type: "string"
@@ -122,6 +123,8 @@ components:
         cancelledAt:
           type: "string"
           format: "date-time"
+        reason:
+          type: "string"
     FollowUpStage:
       type: "string"
       enum:

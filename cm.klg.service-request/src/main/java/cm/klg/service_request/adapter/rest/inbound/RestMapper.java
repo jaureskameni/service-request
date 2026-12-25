@@ -27,6 +27,7 @@ import cm.klg.service_request.application.usecase.GetMyServiceRequestsUseCase;
 import cm.klg.service_request.application.usecase.GetProviderServiceRequestsUseCase;
 import cm.klg.service_request.application.usecase.GetPublishedProviderReviewsUseCase;
 import cm.klg.service_request.application.usecase.GetServiceRequestFollowUpUseCase;
+import cm.klg.service_request.application.usecase.HasActiveServiceRequestUseCase;
 import cm.klg.service_request.application.usecase.HideReviewUseCase;
 import cm.klg.service_request.application.usecase.PublishServiceRequestReviewUseCase;
 import cm.klg.service_request.application.usecase.RejectServiceRequestUseCase;
@@ -48,6 +49,7 @@ import cm.klg.service_request.domain.service_request.ServiceRequestLocation;
 import cm.klg.service_request.domain.service_request.ServiceRequestReason;
 import cm.klg.service_request.domain.service_request.ServiceRequestStatus;
 import cm.klg.service_request.domain.service_request.ServiceRequestTitle;
+import cm.klg.service_request.domain.service_request.ServiceTypeId;
 import cm.klg.service_request.domain.user.UserId;
 import cm.klg.service_request.utils.PaginationFetchRequest;
 import java.time.LocalDateTime;
@@ -236,6 +238,12 @@ public interface RestMapper {
         UserId.from(userId), ServiceRequestId.from(serviceRequestId));
   }
 
+  default HasActiveServiceRequestUseCase.Query toHasActiveServiceRequestQuery(
+      UUID providerId, UUID serviceTypeId, UUID userId) {
+    return new HasActiveServiceRequestUseCase.Query(
+        UserId.from(userId), ServiceProviderId.from(providerId), ServiceTypeId.from(serviceTypeId));
+  }
+
   default AnswerServiceRequestAgreementUseCase.Command toAgreementCommand(
       UUID serviceRequestId, UUID userId, FollowUpAnswerRequestDTO request) {
     return new AnswerServiceRequestAgreementUseCase.Command(
@@ -258,7 +266,7 @@ public interface RestMapper {
       ServiceRequestFollowUpActions actions) {
     return new ServiceRequestFollowUpDTO()
         .serviceRequestId(serviceRequestId.value())
-        .status(FollowUpStatusDTO.valueOf(followUp.status().name()))
+        .status(FollowUpStatusDTO.valueOf(followUp.followUpStatus().name()))
         .clientAgreement(toFollowUpAnswerDTO(followUp.getClientAgreement()))
         .clientAgreementAt(toLocalDateTime(followUp.getClientAgreementAt()))
         .providerAgreement(toFollowUpAnswerDTO(followUp.getProviderAgreement()))
@@ -269,6 +277,7 @@ public interface RestMapper {
         .clientCompletionAt(toLocalDateTime(followUp.getClientCompletionAt()))
         .providerCompletion(toFollowUpAnswerDTO(followUp.getProviderCompletion()))
         .providerCompletionAt(toLocalDateTime(followUp.getProviderCompletionAt()))
+        .completionConfirmedAt(toLocalDateTime(followUp.getCompletionConfirmedAt()))
         .canSubmitReview(actions.canSubmitReview())
         .canAnswerAgreement(actions.canAnswerAgreement())
         .canAnswerCompletion(actions.canAnswerCompletion())

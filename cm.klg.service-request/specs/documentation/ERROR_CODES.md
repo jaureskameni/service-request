@@ -29,7 +29,7 @@ Les opérations HTTP indiquées ci-dessous correspondent au contrat
 | `409` | `SERVICE_REQUEST_409_003` | La confirmation de fin de service n’est pas encore disponible. | `PUT /service-request/{serviceRequestId}/follow-up/service-completion` |
 | `409` | `SERVICE_REQUEST_409_004` | Le client n’est pas encore éligible à publier un avis. | `POST /service-request/{serviceRequestId}/review` |
 | `409` | `SERVICE_REQUEST_409_005` | Un avis existe déjà pour cette demande. | `POST /service-request/{serviceRequestId}/review` |
-| `409` | `SERVICE_REQUEST_409_006` | Le client a déjà une demande active pour ce type de service. | `POST /service-request` |
+| `409` | `SERVICE_REQUEST_409_006` | Le client a déjà une demande active auprès de ce prestataire pour ce type de service. | `POST /service-request` |
 
 Les routes de comptage des demandes acceptent un statut optionnel. Sans `status`, elles comptent toutes les demandes correspondantes; le comptage prestataire exige un prestataire approuvé et peut renvoyer `403 SERVICE_REQUEST_403_003`. Les routes de comptage des avis acceptent un `rating` optionnel de 1 à 5 et renvoient `CountResponse` avec le nombre d’avis publiés correspondants.
 

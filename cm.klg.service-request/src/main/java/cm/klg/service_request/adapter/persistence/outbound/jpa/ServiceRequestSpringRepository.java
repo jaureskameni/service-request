@@ -14,8 +14,8 @@ import org.springframework.data.repository.query.Param;
 public interface ServiceRequestSpringRepository
     extends JpaRepository<@NonNull ServiceRequestJpa, @NonNull UUID> {
 
-  boolean existsByClientIdAndServiceTypeIdAndStatusIn(
-      UUID clientId, UUID serviceTypeId, java.util.Collection<String> statuses);
+  boolean existsByClientIdAndProviderIdAndServiceTypeIdAndStatusIn(
+      UUID clientId, UUID providerId, UUID serviceTypeId, java.util.Collection<String> statuses);
 
   @Query(value = "SELECT c_id FROM t_user WHERE c_id = :clientId FOR UPDATE", nativeQuery = true)
   java.util.List<String> lockClientForRequestCreation(@Param("clientId") String clientId);
