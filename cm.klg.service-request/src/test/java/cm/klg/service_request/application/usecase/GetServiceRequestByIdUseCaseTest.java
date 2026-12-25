@@ -2,6 +2,7 @@ package cm.klg.service_request.application.usecase;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -9,11 +10,13 @@ import cm.klg.service_request.application.outbound.ServiceProviderRepository;
 import cm.klg.service_request.application.outbound.ServiceRequestRepository;
 import cm.klg.service_request.application.outbound.UserRepository;
 import cm.klg.service_request.domain.service_provider.ServiceProvider;
+import cm.klg.service_request.domain.service_provider.ServiceProviderId;
 import cm.klg.service_request.domain.service_request.PhoneNumber;
 import cm.klg.service_request.domain.service_request.ServiceRequest;
 import cm.klg.service_request.domain.service_request.ServiceRequestId;
 import cm.klg.service_request.domain.user.User;
 import cm.klg.service_request.domain.user.UserId;
+import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -35,21 +38,18 @@ class GetServiceRequestByIdUseCaseTest {
     ServiceRequestId id = new ServiceRequestId(UUID.randomUUID());
     UserId userId = UserId.from(UUID.randomUUID());
     var serviceRequest = mock(ServiceRequest.class);
-    GetServiceRequestByIdUseCase.Command command = mock(GetServiceRequestByIdUseCase.Command.class);
-
-    when(command.id()).thenReturn(id);
-    when(command.userId()).thenReturn(userId);
+    var command = new GetServiceRequestByIdUseCase.Command(id, userId);
     when(serviceRequest.isClient(userId)).thenReturn(true);
     when(serviceRequestRepository.load(id)).thenReturn(serviceRequest);
 
-    GetServiceRequestByIdUseCase.Response resultUnderTest = objectUnderTest.execute(command);
+    var result = objectUnderTest.execute(command);
 
-    assertThat(resultUnderTest.serviceRequest()).isEqualTo(serviceRequest);
+    assertThat(result.serviceRequest()).isEqualTo(serviceRequest);
     verify(serviceRequestRepository).load(id);
   }
 
   @Test
-  void shouldUseTheRequestPhoneNumberForProviderWhenPresent() {
+  void shouldReturnRequestPhoneNumberToAssignedProviderWhenRequestAllowsSharing() {
     UserId providerUserId = UserId.from(UUID.randomUUID());
     ServiceRequestId id = new ServiceRequestId(UUID.randomUUID());
     var serviceRequest = mock(ServiceRequest.class);
@@ -59,34 +59,54 @@ class GetServiceRequestByIdUseCaseTest {
     when(serviceRequestRepository.load(id)).thenReturn(serviceRequest);
     when(serviceRequest.isClient(providerUserId)).thenReturn(false);
     when(serviceProviderRepository.loadApprovedByUserId(providerUserId))
-        .thenReturn(java.util.Optional.of(provider));
+        .thenReturn(Optional.of(provider));
     when(serviceRequest.canProviderAccessPhoneNumber(provider.getId())).thenReturn(true);
     when(serviceRequest.getPhoneNumber()).thenReturn(requestPhone);
 
     var result = objectUnderTest.execute(command);
 
     assertThat(result.phoneNumber()).isEqualTo(requestPhone);
-    verify(userRepository, org.mockito.Mockito.never()).load(org.mockito.ArgumentMatchers.any());
+    verify(userRepository, never()).load(org.mockito.ArgumentMatchers.any());
   }
 
   @Test
-  void shouldUseClientPhoneNumberForProviderWhenRequestPhoneIsAbsent() {
+  void shouldNotFallbackToClientProfileWhenRequestHasNoPhoneNumber() {
     UserId providerUserId = UserId.from(UUID.randomUUID());
-    UserId clientId = UserId.from(UUID.randomUUID());
     ServiceRequestId id = new ServiceRequestId(UUID.randomUUID());
     var serviceRequest = mock(ServiceRequest.class);
     var provider = mock(ServiceProvider.class);
-    var client = mock(User.class);
     var command = new GetServiceRequestByIdUseCase.Command(id, providerUserId);
     when(serviceRequestRepository.load(id)).thenReturn(serviceRequest);
     when(serviceRequest.isClient(providerUserId)).thenReturn(false);
     when(serviceProviderRepository.loadApprovedByUserId(providerUserId))
-        .thenReturn(java.util.Optional.of(provider));
+        .thenReturn(Optional.of(provider));
     when(serviceRequest.canProviderAccessPhoneNumber(provider.getId())).thenReturn(true);
     when(serviceRequest.getPhoneNumber()).thenReturn(null);
-    when(serviceRequest.getClientId()).thenReturn(clientId);
-    when(userRepository.load(clientId)).thenReturn(client);
-    when(client.getPhoneNumber())
+
+    var result = objectUnderTest.execute(command);
+
+    assertThat(result.phoneNumber()).isNull();
+    verify(userRepository, never()).load(org.mockito.ArgumentMatchers.any());
+  }
+
+  @Test
+  void shouldReturnProviderProfilePhoneNumberToClientWhenRequestAllowsSharing() {
+    UserId clientId = UserId.from(UUID.randomUUID());
+    UserId providerOwnerId = UserId.from(UUID.randomUUID());
+    ServiceProviderId providerId = ServiceProviderId.generate();
+    ServiceRequestId id = new ServiceRequestId(UUID.randomUUID());
+    var serviceRequest = mock(ServiceRequest.class);
+    var provider = mock(ServiceProvider.class);
+    var providerOwner = mock(User.class);
+    var command = new GetServiceRequestByIdUseCase.Command(id, clientId);
+    when(serviceRequestRepository.load(id)).thenReturn(serviceRequest);
+    when(serviceRequest.isClient(clientId)).thenReturn(true);
+    when(serviceRequest.canClientAccessPhoneNumber(clientId)).thenReturn(true);
+    when(serviceRequest.getServiceProviderId()).thenReturn(providerId);
+    when(serviceProviderRepository.load(providerId)).thenReturn(provider);
+    when(provider.getUserId()).thenReturn(providerOwnerId);
+    when(userRepository.load(providerOwnerId)).thenReturn(providerOwner);
+    when(providerOwner.getPhoneNumber())
         .thenReturn(cm.klg.service_request.domain.user.PhoneNumber.from("+237", "699000002"));
 
     var result = objectUnderTest.execute(command);
@@ -95,21 +115,24 @@ class GetServiceRequestByIdUseCaseTest {
   }
 
   @Test
-  void shouldNotReturnPhoneNumberToClient() {
+  void shouldHideProviderPhoneNumberFromClientBeforeRequestAllowsSharing() {
     UserId clientId = UserId.from(UUID.randomUUID());
     ServiceRequestId id = new ServiceRequestId(UUID.randomUUID());
     var serviceRequest = mock(ServiceRequest.class);
     var command = new GetServiceRequestByIdUseCase.Command(id, clientId);
     when(serviceRequestRepository.load(id)).thenReturn(serviceRequest);
     when(serviceRequest.isClient(clientId)).thenReturn(true);
+    when(serviceRequest.canClientAccessPhoneNumber(clientId)).thenReturn(false);
 
     var result = objectUnderTest.execute(command);
 
     assertThat(result.phoneNumber()).isNull();
+    verify(serviceProviderRepository, never()).load(org.mockito.ArgumentMatchers.any());
+    verify(userRepository, never()).load(org.mockito.ArgumentMatchers.any());
   }
 
   @Test
-  void shouldNotReturnPhoneNumberToProviderBeforeRequestIsAccepted() {
+  void shouldHideClientPhoneNumberFromProviderBeforeRequestAllowsSharing() {
     UserId providerUserId = UserId.from(UUID.randomUUID());
     ServiceRequestId id = new ServiceRequestId(UUID.randomUUID());
     var serviceRequest = mock(ServiceRequest.class);
@@ -118,12 +141,12 @@ class GetServiceRequestByIdUseCaseTest {
     when(serviceRequestRepository.load(id)).thenReturn(serviceRequest);
     when(serviceRequest.isClient(providerUserId)).thenReturn(false);
     when(serviceProviderRepository.loadApprovedByUserId(providerUserId))
-        .thenReturn(java.util.Optional.of(provider));
+        .thenReturn(Optional.of(provider));
     when(serviceRequest.canProviderAccessPhoneNumber(provider.getId())).thenReturn(false);
 
     var result = objectUnderTest.execute(command);
 
     assertThat(result.phoneNumber()).isNull();
-    verify(userRepository, org.mockito.Mockito.never()).load(org.mockito.ArgumentMatchers.any());
+    verify(userRepository, never()).load(org.mockito.ArgumentMatchers.any());
   }
 }

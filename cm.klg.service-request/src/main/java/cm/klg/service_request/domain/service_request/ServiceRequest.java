@@ -107,7 +107,18 @@ public class ServiceRequest {
     if (!isAssignedTo(providerId)) {
       throw new ProviderIsNotInvolvedException();
     }
-    return status == ServiceRequestStatus.ACCEPTED;
+    return phoneNumbersAreShared();
+  }
+
+  public boolean canClientAccessPhoneNumber(UserId userId) {
+    if (!isClient(userId)) {
+      throw new RequestDoesNotBelongToUserException();
+    }
+    return phoneNumbersAreShared();
+  }
+
+  private boolean phoneNumbersAreShared() {
+    return status == ServiceRequestStatus.ACCEPTED || status == ServiceRequestStatus.COMPLETED;
   }
 
   public ServiceRequestAcceptedEvent accept(ServiceProviderId providerId) {
@@ -212,7 +223,8 @@ public class ServiceRequest {
       Duration completionDelay,
       boolean reviewAlreadyExists) {
     FollowUpParty party = involvedFollowUpParty(userId, providerId);
-    return existingFollowUp().computeAvailableActionsFor(party, completionDelay, reviewAlreadyExists);
+    return existingFollowUp()
+        .computeAvailableActionsFor(party, completionDelay, reviewAlreadyExists);
   }
 
   public void answerCompletion(
@@ -246,7 +258,8 @@ public class ServiceRequest {
     return followUp;
   }
 
-  private ServiceProviderId getProviderIdIfUserCanActAsProvider(ServiceProvider provider, UserId userId) {
+  private ServiceProviderId getProviderIdIfUserCanActAsProvider(
+      ServiceProvider provider, UserId userId) {
     return provider.isApproved() && provider.isOwnedBy(userId)
         ? provider.getId()
         : ServiceProviderId.NULL;

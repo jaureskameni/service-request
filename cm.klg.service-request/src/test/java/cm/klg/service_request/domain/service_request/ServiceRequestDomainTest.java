@@ -112,6 +112,7 @@ class ServiceRequestDomainTest {
     assertThat(event.providerId()).isEqualTo(serviceRequest.getServiceProviderId());
     assertThat(event.status()).isEqualTo(ServiceRequestStatus.ACCEPTED);
     assertThat(serviceRequest.canProviderAccessPhoneNumber(providerId)).isTrue();
+    assertThat(serviceRequest.canClientAccessPhoneNumber(serviceRequest.getClientId())).isTrue();
     org.junit.jupiter.api.Assertions.assertThrows(
         ProviderIsNotInvolvedException.class,
         () -> serviceRequest.canProviderAccessPhoneNumber(ServiceProviderId.generate()));
@@ -127,6 +128,22 @@ class ServiceRequestDomainTest {
             new ServiceRequestDetails(null, null, null));
 
     assertThat(serviceRequest.canProviderAccessPhoneNumber(providerId)).isFalse();
+    assertThat(serviceRequest.canClientAccessPhoneNumber(serviceRequest.getClientId())).isFalse();
+  }
+
+  @Test
+  void shouldRejectPhoneNumberAccessForAUserWhoIsNotTheRequestClient() {
+    ServiceRequest serviceRequest =
+        ServiceRequest.of(
+            new ServiceRequestParties(
+                UserId.from(UUID.randomUUID()),
+                ServiceProviderId.generate(),
+                ServiceTypeId.from(UUID.randomUUID())),
+            new ServiceRequestDetails(null, null, null));
+
+    org.junit.jupiter.api.Assertions.assertThrows(
+        RequestDoesNotBelongToUserException.class,
+        () -> serviceRequest.canClientAccessPhoneNumber(UserId.from(UUID.randomUUID())));
   }
 
   @Test
@@ -146,6 +163,8 @@ class ServiceRequestDomainTest {
     request.answerCompletion(UserId.NULL, providerId, FollowUpAnswer.YES, Duration.ZERO);
 
     assertThat(request.getStatus()).isEqualTo(ServiceRequestStatus.COMPLETED);
+    assertThat(request.canClientAccessPhoneNumber(clientId)).isTrue();
+    assertThat(request.canProviderAccessPhoneNumber(providerId)).isTrue();
   }
 
   @Test
@@ -170,6 +189,8 @@ class ServiceRequestDomainTest {
     assertThat(event.providerId()).isEqualTo(serviceRequest.getServiceProviderId());
     assertThat(event.status()).isEqualTo(ServiceRequestStatus.REJECTED);
     assertThat(event.reason()).isEqualTo(reason);
+    assertThat(serviceRequest.canClientAccessPhoneNumber(serviceRequest.getClientId())).isFalse();
+    assertThat(serviceRequest.canProviderAccessPhoneNumber(providerId)).isFalse();
   }
 
   @Test
@@ -206,6 +227,9 @@ class ServiceRequestDomainTest {
     assertThat(event.id()).isEqualTo(serviceRequest.getId());
     assertThat(event.userId()).isEqualTo(userId);
     assertThat(event.status()).isEqualTo(ServiceRequestStatus.CANCELLED);
+    assertThat(serviceRequest.canClientAccessPhoneNumber(userId)).isFalse();
+    assertThat(serviceRequest.canProviderAccessPhoneNumber(serviceRequest.getServiceProviderId()))
+        .isFalse();
   }
 
   @Test

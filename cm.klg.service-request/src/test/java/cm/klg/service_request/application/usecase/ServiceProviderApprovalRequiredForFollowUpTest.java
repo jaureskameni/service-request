@@ -34,6 +34,7 @@ class ServiceProviderApprovalRequiredForFollowUpTest {
 
   @Mock private ServiceProviderRepository serviceProviderRepository;
   @Mock private ServiceRequestRepository serviceRequestRepository;
+
   @Test
   void agreementAnswerUsesNoProviderIdentityWhenProviderIsNotApproved() {
     var userId = UserId.from(UUID.randomUUID());
@@ -50,8 +51,7 @@ class ServiceProviderApprovalRequiredForFollowUpTest {
             providerId, UserId.from(UUID.randomUUID()), ServiceProviderStatus.PENDING, null);
     when(serviceRequestRepository.load(requestId)).thenReturn(request);
     when(serviceProviderRepository.load(providerId)).thenReturn(provider);
-    new AnswerServiceRequestAgreementUseCase(
-            serviceRequestRepository, serviceProviderRepository)
+    new AnswerServiceRequestAgreementUseCase(serviceRequestRepository, serviceProviderRepository)
         .execute(
             new AnswerServiceRequestAgreementUseCase.Command(
                 requestId, userId, FollowUpAnswer.YES));

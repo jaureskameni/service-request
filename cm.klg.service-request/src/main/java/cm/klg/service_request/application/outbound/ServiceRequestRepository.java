@@ -10,7 +10,6 @@ import cm.klg.service_request.domain.service_request.ServiceTypeId;
 import cm.klg.service_request.domain.user.UserId;
 import cm.klg.service_request.utils.PageData;
 import cm.klg.service_request.utils.PaginationFetchRequest;
-import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 public interface ServiceRequestRepository {

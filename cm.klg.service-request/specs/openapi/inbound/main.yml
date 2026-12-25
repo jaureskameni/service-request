@@ -38,7 +38,8 @@ paths:
     get:
       tags:
       - "ServiceRequest"
-      summary: "Check whether the caller already has an active request for a provider and service type"
+      summary: "Check whether the caller already has an active request for a provider\
+        \ and service type"
       operationId: "hasActiveServiceRequest"
       security:
       - bearerAuth: []
@@ -57,7 +58,8 @@ paths:
           format: "uuid"
       responses:
         "200":
-          description: "True if an active request already exists and creation would be blocked; otherwise false"
+          description: "True if an active request already exists and creation would\
+            \ be blocked; otherwise false"
           content:
             application/json:
               schema:
@@ -67,7 +69,10 @@ paths:
       tags:
       - "ServiceRequest"
       summary: "Get Service Request By Id"
-      description: "Get Service Request By Id"
+      description: "Returns request details. The response phoneNumber is the other\
+        \ party's contact number and is returned only to the client or assigned provider\
+        \ when the request status is ACCEPTED or COMPLETED. For all other statuses,\
+        \ phoneNumber is omitted."
       operationId: "getServiceRequestById"
       security:
       - bearerAuth: []

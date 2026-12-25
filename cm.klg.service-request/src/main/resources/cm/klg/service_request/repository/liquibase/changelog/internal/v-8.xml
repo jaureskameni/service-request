@@ -13,11 +13,14 @@
 		<sql>
 			UPDATE t_service_request_follow_up
 			SET c_completion_confirmed_at =
-				GREATEST(c_client_completion_at, c_provider_completion_at)
-			WHERE c_client_completion = 'YES'
-				AND c_provider_completion = 'YES'
-				AND c_client_completion_at IS NOT NULL
-				AND c_provider_completion_at IS NOT NULL
+			GREATEST(c_client_completion_at, c_provider_completion_at)
+			WHERE
+			c_client_completion = 'YES'
+			AND c_provider_completion = 'YES'
+			AND
+			c_client_completion_at IS NOT NULL
+			AND c_provider_completion_at IS NOT
+			NULL
 		</sql>
 	</changeSet>
 </databaseChangeLog>

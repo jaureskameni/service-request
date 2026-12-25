@@ -1,9 +1,8 @@
 package cm.klg.service_request.domain.service_request;
 
-import lombok.Getter;
-
 import java.time.Duration;
 import java.time.LocalDateTime;
+import lombok.Getter;
 
 @Getter
 public class ServiceRequestFollowUp {
@@ -102,9 +101,10 @@ public class ServiceRequestFollowUp {
     if (isNull() || !bothPartiesAnsweredYes()) {
       return FollowUpDateTime.NULL;
     }
-    LocalDateTime responseOpensAt = scheduledAt.isNull()
-        ? agreementConfirmedAt.valueOrThrow().plus(completionDelay)
-        : scheduledAt.valueOrThrow();
+    LocalDateTime responseOpensAt =
+        scheduledAt.isNull()
+            ? agreementConfirmedAt.valueOrThrow().plus(completionDelay)
+            : scheduledAt.valueOrThrow();
     return FollowUpDateTime.from(responseOpensAt);
   }
 
@@ -138,8 +138,7 @@ public class ServiceRequestFollowUp {
     if (!agreement.isClosed()) {
       return FollowUpStatus.WAITING_FOR_AGREEMENT;
     }
-    if (agreement.client() == FollowUpAnswer.YES
-        && agreement.provider() == FollowUpAnswer.YES) {
+    if (agreement.client() == FollowUpAnswer.YES && agreement.provider() == FollowUpAnswer.YES) {
       return switch (completion.client()) {
         case YES ->
             switch (completion.provider()) {
@@ -161,16 +160,13 @@ public class ServiceRequestFollowUp {
             };
       };
     }
-    if (agreement.client() == FollowUpAnswer.NO
-        && agreement.provider() == FollowUpAnswer.NO) {
+    if (agreement.client() == FollowUpAnswer.NO && agreement.provider() == FollowUpAnswer.NO) {
       return FollowUpStatus.NO_AGREEMENT;
     }
-    if (agreement.client() == FollowUpAnswer.YES
-        && agreement.provider() == FollowUpAnswer.NO) {
+    if (agreement.client() == FollowUpAnswer.YES && agreement.provider() == FollowUpAnswer.NO) {
       return FollowUpStatus.AGREEMENT_DISPUTED;
     }
-    if (agreement.client() == FollowUpAnswer.NO
-        && agreement.provider() == FollowUpAnswer.YES) {
+    if (agreement.client() == FollowUpAnswer.NO && agreement.provider() == FollowUpAnswer.YES) {
       return FollowUpStatus.AGREEMENT_DISPUTED;
     }
     throw new IllegalStateException("Closed agreement has an unsupported answer combination");
@@ -180,7 +176,7 @@ public class ServiceRequestFollowUp {
     return this == NULL;
   }
 
-    public FollowUpAnswer getClientAgreement() {
+  public FollowUpAnswer getClientAgreement() {
     return agreement.client();
   }
 

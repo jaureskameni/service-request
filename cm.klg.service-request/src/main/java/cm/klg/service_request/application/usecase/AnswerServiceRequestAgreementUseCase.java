@@ -15,8 +15,7 @@ public class AnswerServiceRequestAgreementUseCase {
 
   public void execute(Command command) {
     ServiceRequest serviceRequest = serviceRequestRepository.load(command.serviceRequestId());
-    var serviceProvider =
-        serviceProviderRepository.load(serviceRequest.getServiceProviderId());
+    var serviceProvider = serviceProviderRepository.load(serviceRequest.getServiceProviderId());
     serviceRequest.answerAgreement(command.userId(), serviceProvider, command.answer());
     serviceRequestRepository.update(serviceRequest);
   }
